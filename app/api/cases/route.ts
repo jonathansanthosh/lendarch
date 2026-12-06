@@ -27,6 +27,9 @@ export async function POST(request: Request) {
     if (!body.case_id || !body.name || !body.loan_package) {
       return NextResponse.json({ error: "case_id, name, and loan_package are required." }, { status: 400 });
     }
+    if (!body.loan_package.applicants?.some((applicant) => applicant.role === "PRIMARY_BORROWER")) {
+      return NextResponse.json({ error: "Add a primary borrower before saving." }, { status: 400 });
+    }
     const errors = validateLoanPackage(body.loan_package);
     if (errors.length) return NextResponse.json({ error: errors.join("; ") }, { status: 400 });
     const record = { case_id: body.case_id, name: body.name, notes: body.notes ?? "", loan_package: body.loan_package };

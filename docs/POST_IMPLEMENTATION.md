@@ -1,6 +1,6 @@
 # LendArch — what was built
 
-LendArch is a Next.js (React) underwriting desk. It reads a loan package, applies the investor guideline stored for `target_investor:product_code`, and returns one worksheet. The same engine serves the desk, the official 12-case suite, a case you compose, and `POST /api/webhook/pos`.
+LendArch is a Next.js (React) underwriting desk. It reads a loan package, applies the investor guideline stored for `target_investor:product_code`, and returns one worksheet. The same engine serves the official suite and `POST /api/webhook/pos`. Cases is where a package is loaded or composed. The form edits the loan id, submission time, terms, PITI lines, every applicant, the credit report, every tradeline, and the feeds. Tier 1 feeds and Tier 2 documents sit on the Feeds tab. Saving needs at least one primary borrower. A credit report can list no tradelines. Running, and the run log, stay on the official suite. The webhook screen posts one selected package at a time, either an official case or a saved one.
 
 Run it from this directory:
 

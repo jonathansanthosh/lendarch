@@ -6,7 +6,7 @@
     "required_w2_years": 2,
     "required_bank_statement_months": 2,
     "seasonal_income_min_years": 2,
-    "max_dti_percent": 40.0,
+    "max_dti_percent": 40,
     "gse_relief_program": "Day 1 Certainty (DU Validation Service)"
   },
   "FREDDIE_MAC:CONV_30YR_FIXED": {
@@ -16,7 +16,7 @@
     "required_w2_years": 2,
     "required_bank_statement_months": 2,
     "seasonal_income_min_years": 2,
-    "max_dti_percent": 40.0,
+    "max_dti_percent": 40,
     "gse_relief_program": "Loan Product Advisor AIM"
   },
   "FANNIE_MAE:HOME_READY_LOW_INC": {
@@ -26,7 +26,7 @@
     "required_w2_years": 1,
     "required_bank_statement_months": 2,
     "seasonal_income_min_years": 2,
-    "max_dti_percent": 45.0,
+    "max_dti_percent": 45,
     "gse_relief_program": "Day 1 Certainty (DU Validation Service)"
   },
   "NON_QM:BANK_STMT_6MO_ALT": {
@@ -36,7 +36,7 @@
     "required_w2_years": 0,
     "required_bank_statement_months": 6,
     "seasonal_income_min_years": 2,
-    "max_dti_percent": 43.0,
+    "max_dti_percent": 43,
     "gse_relief_program": "None (Manual/Alt-Doc Warrant)"
   }
 }

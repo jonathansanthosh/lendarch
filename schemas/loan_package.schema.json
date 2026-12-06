@@ -71,6 +71,7 @@
         "credit_score_representative": { "type": "number" },
         "tradelines": {
           "type": "array",
+          "minItems": 0,
           "items": {
             "type": "object",
             "additionalProperties": true,

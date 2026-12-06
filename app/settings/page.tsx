@@ -50,7 +50,7 @@ export default function SettingsPage() {
           <h1>Settings</h1>
           <p className="lede">These apply to every investor. Product caps, statement months, and seasonal history stay on the guideline, because Fannie and a bank-statement investor do not share them.</p>
         </div>
-        <button className="secondary" onClick={() => save(settings, true)}>Reset defaults</button>
+        <button className="secondary danger" onClick={() => save(settings, true)}>Reset defaults</button>
       </div>
       {error && <div className="error">{error}</div>}
       {notice && <p>{notice}</p>}

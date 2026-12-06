@@ -22,7 +22,7 @@ export function WorksheetView({ worksheet }: { worksheet: UnderwritingWorksheet 
         </div>
         {worksheet.secondary_flags.length > 0 && (
           <div className="chips" style={{ marginTop: 12 }}>
-            {worksheet.secondary_flags.map((flag) => <span key={flag} className="chip">{flag}</span>)}
+            {worksheet.secondary_flags.map((flag, index) => <span key={`${index}-${flag}`} className="chip">{flag}</span>)}
           </div>
         )}
       </div>
@@ -37,8 +37,8 @@ export function WorksheetView({ worksheet }: { worksheet: UnderwritingWorksheet 
           <thead><tr><th>Component</th><th>Monthly</th><th>Used</th></tr></thead>
           <tbody>
             {worksheet.income_components.length === 0 && <tr><td colSpan={3}>No income component was calculated.</td></tr>}
-            {worksheet.income_components.map((row) => (
-              <tr key={row.label}>
+            {worksheet.income_components.map((row, index) => (
+              <tr key={`${index}-${row.label}`}>
                 <td>{row.label}{row.reason ? <div className="help">{row.reason}</div> : null}</td>
                 <td>{money(row.monthly_amount)}</td>
                 <td>{row.included ? "Yes" : "No"}</td>
@@ -56,8 +56,8 @@ export function WorksheetView({ worksheet }: { worksheet: UnderwritingWorksheet 
             <thead><tr><th>Account</th><th>Balance</th><th>Counted</th></tr></thead>
             <tbody>
               {worksheet.asset_accounts.length === 0 && <tr><td colSpan={3}>No asset account was read.</td></tr>}
-              {worksheet.asset_accounts.map((row) => (
-                <tr key={`${row.account}-${row.holder}`}>
+              {worksheet.asset_accounts.map((row, index) => (
+                <tr key={`${index}-${row.account}-${row.holder}`}>
                   <td>{row.account}<div className="help">{row.holder} · {row.subtype}. {row.reason}</div></td>
                   <td>{money(row.current_balance)}</td>
                   <td>{row.included ? "Yes" : "No"}</td>
@@ -71,10 +71,10 @@ export function WorksheetView({ worksheet }: { worksheet: UnderwritingWorksheet 
           <p>Borrower monthly debts {money(worksheet.borrower_monthly_debts)}. Proposed housing payment {money(worksheet.proposed_piti)}.</p>
           {worksheet.excluded_tradeline_ids.length > 0 && <p>Excluded tradelines: {worksheet.excluded_tradeline_ids.join(", ")}.</p>}
           {worksheet.detected_undisclosed_debts.length > 0 && (
-            <ul>{worksheet.detected_undisclosed_debts.map((debt) => <li key={debt.payee}>{debt.payee}: {money(debt.monthly_amount)} / month</li>)}</ul>
+            <ul>{worksheet.detected_undisclosed_debts.map((debt, index) => <li key={`${index}-${debt.payee}`}>{debt.payee}: {money(debt.monthly_amount)} / month</li>)}</ul>
           )}
           {worksheet.missing_or_illegible_items.length > 0 && (
-            <ul>{worksheet.missing_or_illegible_items.map((item) => <li key={item}>{item}</li>)}</ul>
+            <ul>{worksheet.missing_or_illegible_items.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
           )}
           <p className="help">GSE relief {worksheet.gse_relief_eligible ? worksheet.gse_relief_program : "not applied"}{worksheet.audit_copy_token ? ` · ${worksheet.audit_copy_token}` : ""}</p>
         </div>
@@ -82,7 +82,7 @@ export function WorksheetView({ worksheet }: { worksheet: UnderwritingWorksheet 
       <div className="card">
         <h2>Calculation trace</h2>
         <ol className="trace">
-          {worksheet.calculation_trace.map((step) => <li key={`${step.step}-${step.detail}`}><strong>{step.step}.</strong> {step.detail}</li>)}
+          {worksheet.calculation_trace.map((step, index) => <li key={index}><strong>{step.step}.</strong> {step.detail}</li>)}
         </ol>
       </div>
     </div>

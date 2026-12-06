@@ -58,7 +58,7 @@ a { color: inherit; }
 
 .grid { display: grid; gap: 16px; }
 .grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-.grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card {
   background: var(--card);
   border: 1px solid var(--line);
@@ -67,6 +67,13 @@ a { color: inherit; }
   box-shadow: var(--shadow);
 }
 .card h2 { margin: 0 0 8px; font-size: 18px; font-family: var(--serif); font-weight: 560; }
+.case-name { margin: -4px 0 12px; color: var(--muted); font-size: 14px; }
+.subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.subtabs button { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: 6px 12px; }
+.subtabs button[aria-selected="true"] { background: var(--ink); color: white; border-color: var(--ink); }
+.subtabs.inner { border-bottom: 0; padding-bottom: 0; margin-bottom: 12px; }
+.subtabs.inner button { color: var(--muted); border-color: transparent; }
+.subtabs.inner button[aria-selected="true"] { background: white; color: var(--ink); border-color: var(--line); }
 .metric { font-family: var(--serif); font-size: 32px; letter-spacing: -0.03em; }
 .label { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
 
@@ -79,10 +86,17 @@ button, .button {
   border-radius: 999px;
   padding: 10px 16px;
   cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  button, .button { transition: none; }
 }
 button.secondary, .button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-button.danger { background: var(--red); }
+button.danger, .button.danger { background: transparent; color: var(--red); border: 1px solid #e4c8c4; }
 button:disabled { opacity: 0.55; cursor: wait; }
+button:hover:not(:disabled):not(.danger),
+a.button:hover:not(.danger) { background: var(--ink); color: white; border-color: var(--ink); }
+button.danger:hover:not(:disabled) { background: #6e2222; color: white; border-color: #6e2222; }
 
 .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 650; letter-spacing: 0.04em; }
 .badge.QUALIFIED, .badge.pass { background: var(--green-soft); color: var(--green); }
@@ -97,6 +111,10 @@ tr.clickable:hover { background: rgba(255, 250, 243, 0.7); }
 
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field span, .help { color: var(--muted); font-size: 13px; }
+.field .help { margin: 0; }
+.field-group { margin: 18px 0 8px; }
+.field-group h3 { margin: 0 0 4px; font-size: 16px; font-family: var(--serif); font-weight: 560; }
+.subcard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 4px; margin-bottom: 12px; }
 input, select, textarea {
   font: inherit;
   color: var(--ink);
