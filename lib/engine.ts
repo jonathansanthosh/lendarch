@@ -319,7 +319,12 @@ function finish(
   return sheet;
 }
 
-export async function underwrite(pkg: LoanPackage, source = "api"): Promise<UnderwritingWorksheet> {
+export interface UnderwriteProgress {
+  note?: (step: string, detail: string) => void;
+  thinking?: (text: string) => void;
+}
+
+export async function underwrite(pkg: LoanPackage, source = "api", progress?: UnderwriteProgress): Promise<UnderwritingWorksheet> {
   const schemaErrors = validateLoanPackage(pkg);
   if (schemaErrors.length) {
     throw new Error(`Loan package failed schema validation: ${schemaErrors.join("; ")}`);
@@ -328,6 +333,12 @@ export async function underwrite(pkg: LoanPackage, source = "api"): Promise<Unde
   const guidelines = loadGuidelines();
   const sheet = blankWorksheet(pkg, source);
   const trace: { step: string; detail: string }[] = [];
+  const pushTrace = trace.push.bind(trace);
+  trace.push = ((...items: { step: string; detail: string }[]) => {
+    progress?.thinking?.("");
+    for (const item of items) progress?.note?.(item.step, item.detail);
+    return pushTrace(...items);
+  }) as typeof trace.push;
   const key = sheet.guideline_key;
   const rule = guidelines[key];
   if (!rule) {
@@ -383,6 +394,7 @@ export async function underwrite(pkg: LoanPackage, source = "api"): Promise<Unde
     let pageCount = 1;
     let imageBlocked = false;
     if (isImage) {
+      trace.push({ step: "Image confidence", detail: `Scoring ${doc.doc_id} before the model reads it.` });
       const score = await scoreImage(full, settings);
       trace.push({
         step: "Image confidence",
@@ -406,6 +418,10 @@ export async function underwrite(pkg: LoanPackage, source = "api"): Promise<Unde
       fileRef: doc.file_ref,
       text: pageText,
       pageCount,
+      onNote: (step, detail) => {
+        trace.push({ step, detail });
+      },
+      onThinking: (text) => progress?.thinking?.(text),
     });
     trace.push(...readingTrace(reading, doc.doc_id, doc.file_ref));
     if (imageBlocked) {

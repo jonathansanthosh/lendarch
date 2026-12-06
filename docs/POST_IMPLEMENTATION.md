@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open the desk at `http://localhost:3000`. `npm run suite` runs the 12 official packages without the browser and exits non-zero if a worksheet disagrees with `ground_truth/expected_outcomes.json`.
+Open the desk at `http://localhost:3000`. The official suite page lists the 12 cases and waits. Press Run on one case, or Run all 12. The run log fills while the case is still going: the package first, then each engine step, then the model’s thinking as the page is being read. A finished row shows the expected decision beside the actual decision, whether they match, and the time of that run. JSON opens those two worksheets side by side, and each side scrolls on its own. `npm run suite` runs the 12 official packages without the browser and exits non-zero if a worksheet disagrees with `ground_truth/expected_outcomes.json`.
 
 ## Decision order
 

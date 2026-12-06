@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RunLog } from "@/components/RunLog";
 import { WorksheetView } from "@/components/WorksheetView";
+import { followRun } from "@/lib/follow-run";
+import type { RunLogLine } from "@/lib/run-log";
 import type { LoanPackage, UnderwritingWorksheet } from "@/lib/types";
 
 interface Catalog {
@@ -43,8 +45,14 @@ export default function CasesPage() {
   const [jsonText, setJsonText] = useState("");
   const [worksheet, setWorksheet] = useState<UnderwritingWorksheet | null>(null);
   const [loggedPackage, setLoggedPackage] = useState<LoanPackage | null>(null);
+  const [logLines, setLogLines] = useState<RunLogLine[] | null>(null);
+  const [thinking, setThinking] = useState<string | null>(null);
+  const [logActive, setLogActive] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const watch = useRef<AbortController | null>(null);
+
+  useEffect(() => () => watch.current?.abort(), []);
 
   function refresh() {
     fetch("/api/catalog").then((res) => res.json()).then(setCatalog);
@@ -86,6 +94,34 @@ export default function CasesPage() {
       update(body.loan_package);
       setWorksheet(null);
       setLoggedPackage(null);
+      setLogLines(null);
+      setThinking(null);
+      setLogActive(false);
+    }
+  }
+
+  async function watchRun(runId: string) {
+    watch.current?.abort();
+    const controller = new AbortController();
+    watch.current = controller;
+    setLogActive(true);
+    try {
+      const finished = await followRun(runId, (run) => {
+        setLogLines(run.lines);
+        setThinking(run.thinking);
+        if (run.loanPackage) setLoggedPackage(run.loanPackage);
+        if (run.worksheet) setWorksheet(run.worksheet);
+        if (run.error) setError(run.error);
+      }, controller.signal);
+      if (finished.loanPackage) update(finished.loanPackage);
+    } catch (caught) {
+      if (!controller.signal.aborted) setError(caught instanceof Error ? caught.message : "The run failed.");
+    } finally {
+      if (watch.current === controller) {
+        setBusy(false);
+        setLogActive(false);
+        setThinking(null);
+      }
     }
   }
 
@@ -93,17 +129,18 @@ export default function CasesPage() {
     setBusy(true);
     setError("");
     setName(file.replace(/\.json$/, ""));
+    setWorksheet(null);
+    setThinking(null);
+    setLogActive(true);
+    setLogLines([{ phase: "processing", message: "Opening this case." }]);
     const response = await fetch("/api/suite", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ file }),
     });
     const body = await response.json();
-    setBusy(false);
-    if (!response.ok) { setError(body.error ?? "The case failed."); return; }
-    update(body.loan_package);
-    setLoggedPackage(body.loan_package);
-    setWorksheet(body.result.worksheet);
+    if (!response.ok) { setBusy(false); setLogActive(false); setError(body.error ?? "The case failed."); return; }
+    await watchRun(body.runId);
   }
 
   async function upload(file: File) {
@@ -119,12 +156,15 @@ export default function CasesPage() {
   async function run() {
     setBusy(true);
     setError("");
+    setWorksheet(null);
+    setThinking(null);
+    setLoggedPackage(pkg);
+    setLogActive(true);
+    setLogLines([{ phase: "processing", message: "Opening this case." }]);
     const response = await fetch("/api/underwrite", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ loan_package: pkg, source: "desk-case" }) });
     const body = await response.json();
-    setBusy(false);
-    if (!response.ok) { setError(body.error); setWorksheet(null); setLoggedPackage(null); return; }
-    setLoggedPackage(pkg);
-    setWorksheet(body.worksheet);
+    if (!response.ok) { setBusy(false); setLogActive(false); setError(body.error); setWorksheet(null); return; }
+    await watchRun(body.runId);
   }
 
   async function save() {
@@ -253,7 +293,7 @@ export default function CasesPage() {
         </div>
       )}
       <div style={{ marginTop: 16 }}>
-        <RunLog title={name} loanPackage={loggedPackage} worksheet={worksheet} />
+        <RunLog title={name} loanPackage={loggedPackage} worksheet={worksheet} lines={logLines} thinking={thinking} active={logActive} />
       </div>
       {worksheet && <div style={{ marginTop: 16 }}><WorksheetView worksheet={worksheet} /></div>}
     </>

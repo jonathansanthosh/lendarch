@@ -10,13 +10,10 @@ function money(value: number | null | undefined): string {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
-/** Turn a package and its worksheet into the three-part run log shown on the desk. */
-export function buildRunLog(pkg: LoanPackage, worksheet: UnderwritingWorksheet): RunLogLine[] {
+/** The package lines shown as soon as a run starts, before any document is read. */
+export function receivedLines(pkg: LoanPackage): RunLogLine[] {
   const lines: RunLogLine[] = [];
   const received = (message: string) => lines.push({ phase: "received", message });
-  const processing = (message: string) => lines.push({ phase: "processing", message });
-  const output = (message: string) => lines.push({ phase: "output", message });
-
   const meta = pkg.package_metadata;
   received(`Package ${meta.loan_id} from ${meta.source_system ?? "unknown source"} at ${meta.submission_timestamp ?? "an unspecified time"}.`);
   received(`Routed to ${meta.target_investor}:${meta.product_code} for lender ${meta.lender_id ?? "unspecified"}.`);
@@ -42,14 +39,13 @@ export function buildRunLog(pkg: LoanPackage, worksheet: UnderwritingWorksheet):
   for (const doc of pkg.verification_evidence.tier_2_uploaded_documents) {
     received(`Document ${doc.doc_id} ${doc.pos_upload_label} (${doc.mime_type ?? "file"}) → ${doc.file_ref}.`);
   }
+  return lines;
+}
 
-  if (worksheet.calculation_trace.length === 0) {
-    processing("The engine returned no intermediate steps.");
-  }
-  for (const step of worksheet.calculation_trace) {
-    processing(`${step.step}: ${step.detail}`);
-  }
-
+/** The decision lines appended when a worksheet is finished. */
+export function outputLines(worksheet: UnderwritingWorksheet): RunLogLine[] {
+  const lines: RunLogLine[] = [];
+  const output = (message: string) => lines.push({ phase: "output", message });
   output(`Decision ${worksheet.outcome} / ${worksheet.reason_code}.`);
   if (worksheet.secondary_flags.length) output(`Secondary flags: ${worksheet.secondary_flags.join(", ")}.`);
   output(
@@ -65,4 +61,12 @@ export function buildRunLog(pkg: LoanPackage, worksheet: UnderwritingWorksheet):
   if (worksheet.excluded_income_reason) output(`Income left out: ${worksheet.excluded_income_reason}`);
   output(`Worksheet ${worksheet.worksheet_id} written at ${worksheet.evaluated_at}.`);
   return lines;
+}
+
+/** Turn a package and its worksheet into the three-part run log shown on the desk. */
+export function buildRunLog(pkg: LoanPackage, worksheet: UnderwritingWorksheet): RunLogLine[] {
+  const processing: RunLogLine[] = worksheet.calculation_trace.length
+    ? worksheet.calculation_trace.map((step) => ({ phase: "processing", message: `${step.step}: ${step.detail}` }))
+    : [{ phase: "processing", message: "The engine returned no intermediate steps." }];
+  return [...receivedLines(pkg), ...processing, ...outputLines(worksheet)];
 }

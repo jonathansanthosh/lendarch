@@ -116,6 +116,36 @@ textarea { min-height: 220px; font-family: ui-monospace, Consolas, monospace; fo
 code { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
 button.small { padding: 6px 12px; font-size: 13px; }
 tr.selected { background: #f3ecdf; }
+.compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 20px; min-width: 280px; }
+.compare > div { min-width: 0; }
+.compare .help { line-height: 1.35; }
+.result-meta { margin-top: 8px; }
+.result-meta .help { margin-top: 4px; }
+button.json-pill {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+button.json-pill[aria-expanded="true"] { background: var(--ink); color: white; border-color: var(--ink); }
+.json-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; min-width: 520px; }
+.json-pane { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.json-pane .label { padding: 8px 12px; border-bottom: 1px solid var(--line); background: #f7f1e7; }
+.json-pane pre {
+  margin: 0;
+  padding: 10px 12px;
+  height: 320px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
 .log-card { margin-top: 0; }
 .log {
   background: #14201b;
@@ -133,6 +163,7 @@ tr.selected { background: #f3ecdf; }
 .log-phase.received { color: #9ec8ee; }
 .log-phase.processing { color: #f0d48a; }
 .log-phase.output { color: #9ddeb8; }
+.log-draft span:last-child { color: #f3e2b3; }
 .log-json { margin: 4px 0 8px; }
 .log-json summary { cursor: pointer; list-style: none; }
 .log-json summary::-webkit-details-marker { display: none; }

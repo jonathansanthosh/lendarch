@@ -445,6 +445,39 @@ function accept(raw: RawExtraction, text: string, docId: string, fileRef: string
   return { ...base, accepted: true, rejectReason: "", tax: { taxYear, scheduleC } };
 }
 
+/** Pull the thinking string out of a JSON object that is still being written. */
+export function partialThinking(jsonSoFar: string): string | null {
+  const key = jsonSoFar.indexOf('"thinking"');
+  if (key < 0) return null;
+  const colon = jsonSoFar.indexOf(":", key + 10);
+  if (colon < 0) return null;
+  let index = colon + 1;
+  while (index < jsonSoFar.length && /\s/.test(jsonSoFar[index])) index += 1;
+  if (jsonSoFar[index] !== '"') return null;
+  index += 1;
+  let text = "";
+  while (index < jsonSoFar.length) {
+    const char = jsonSoFar[index];
+    if (char === "\\") {
+      if (index + 1 >= jsonSoFar.length) return text;
+      const next = jsonSoFar[index + 1];
+      if (next === "u") {
+        if (index + 5 >= jsonSoFar.length) return text;
+        text += String.fromCharCode(Number.parseInt(jsonSoFar.slice(index + 2, index + 6), 16));
+        index += 6;
+        continue;
+      }
+      text += next === "n" ? "\n" : next === "t" ? "\t" : next === "r" ? "\r" : next;
+      index += 2;
+      continue;
+    }
+    if (char === '"') return text;
+    text += char;
+    index += 1;
+  }
+  return text;
+}
+
 /** Read one Tier 2 page with the pinned local model. The same page text is read once per process. */
 export async function readDocument(input: {
   modelId: string;
@@ -452,11 +485,18 @@ export async function readDocument(input: {
   fileRef: string;
   text: string;
   pageCount: number;
+  onNote?: (step: string, detail: string) => void;
+  onThinking?: (text: string) => void;
 }): Promise<DocumentReading> {
   const modelId = input.modelId.trim() || DEFAULT_DOCUMENT_MODEL;
   return enqueue(async () => {
+    const modelName = path.basename(modelId);
+    if (!runtimePromise) {
+      input.onNote?.("Document model", `Loading ${modelName}. The first page waits while the weights open.`);
+    }
     const runtime = await loadRuntime(modelId);
     const device = runtime.llama.gpu ? String(runtime.llama.gpu) : "cpu";
+    input.onNote?.("Document model", `${modelName} on ${device} is reading ${input.docId} (${input.fileRef}).`);
     const key = crypto.createHash("sha256").update(`${modelId}\n${input.text}`).digest("hex");
     let raw = cache.get(key);
     if (!raw) {
@@ -498,11 +538,24 @@ export async function readDocument(input: {
           contextSequence: runtime.context.getSequence(),
           systemPrompt: SYSTEM_PROMPT,
         });
+        let buffer = "";
+        let lastSent = "";
+        let lastAt = 0;
         try {
           const answer = await session.prompt(prompt, {
             grammar: grammar as never,
             temperature: 0,
             maxTokens,
+            onTextChunk(chunk: string) {
+              buffer += chunk;
+              const text = partialThinking(buffer);
+              if (!text || text === lastSent) return;
+              const now = Date.now();
+              if (lastSent && text.length - lastSent.length < 24 && now - lastAt < 200 && !/[.!?]\s*$/.test(text)) return;
+              lastSent = text;
+              lastAt = now;
+              input.onThinking?.(text);
+            },
           });
           return grammar.parse(answer);
         } finally {
@@ -515,6 +568,7 @@ export async function readDocument(input: {
         if (statementLike) {
           const missing = unprintedStatementAmounts(raw, input.text);
           if (missing.length) {
+            input.onNote?.("Document model", `Checking ${missing.join(", ")} against the printed statement.`);
             try {
               const corrected = await ask(
                 `${input.text.slice(0, 12000)}${instruction}\n\nThe amounts ${missing.join(", ")} are not printed on this statement. Copy each balance and each transaction amount again, character for character.`,
