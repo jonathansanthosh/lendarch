@@ -1,0 +1,61 @@
+{
+  "package_metadata": {
+    "loan_id": "LN-TC03",
+    "source_system": "Blend_POS_v4.2",
+    "submission_timestamp": "2026-12-03T10:30:00Z",
+    "lender_id": "LEND-DAL-019",
+    "target_investor": "FANNIE_MAE",
+    "product_code": "CONV_30YR_FIXED"
+  },
+  "loan_terms": {
+    "loan_purpose": "PURCHASE",
+    "loan_amount": 320000.0,
+    "property_purchase_price": 400000.0,
+    "estimated_closing_costs": 8500.0,
+    "proposed_monthly_payment_piti": {
+      "principal_and_interest": 1918.56,
+      "property_taxes": 410.0,
+      "homeowners_insurance": 130.0,
+      "hoa_dues": 0.0,
+      "total_piti": 2458.56
+    }
+  },
+  "applicants": [
+    {
+      "applicant_id": "APP-01",
+      "role": "PRIMARY_BORROWER",
+      "full_name": "Marcus A. Holloway",
+      "ssn_last4": "7392",
+      "stated_employment_status": "EMPLOYED",
+      "on_property_title": true,
+      "pos_stated_monthly_income": 8333.33,
+      "pos_stated_liquid_assets": 48584.12
+    }
+  ],
+  "credit_bureau_liabilities": {
+    "bureau_source": "TransUnion_TriMerge",
+    "pull_date": "2026-12-03",
+    "credit_score_representative": 755,
+    "tradelines": []
+  },
+  "verification_evidence": {
+    "tier_1_digital_feeds": [
+      {
+        "feed_id": "FEED-01",
+        "provider": "Equifax_The_Work_Number",
+        "verification_type": "VOE_VOI",
+        "applicant_id": "APP-01",
+        "payload_ref": "tier1_feeds/equifax_twn_voe_APP01_20261203.json"
+      }
+    ],
+    "tier_2_uploaded_documents": [
+      {
+        "doc_id": "DOC-01",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "BANK_STATEMENT",
+        "mime_type": "image/jpeg",
+        "file_ref": "tier2_docs/mobile_photos/des_moines_cu_low_dpi_photo.jpg"
+      }
+    ]
+  }
+}

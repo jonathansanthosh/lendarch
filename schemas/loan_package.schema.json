@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lendarch.local/schemas/loan_package.schema.json",
+  "title": "LendArch loan package",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["package_metadata", "loan_terms", "applicants", "credit_bureau_liabilities", "verification_evidence"],
+  "properties": {
+    "package_metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["loan_id", "target_investor", "product_code"],
+      "properties": {
+        "loan_id": { "type": "string", "minLength": 1 },
+        "source_system": { "type": "string" },
+        "submission_timestamp": { "type": "string" },
+        "lender_id": { "type": "string" },
+        "target_investor": { "type": "string", "minLength": 1 },
+        "product_code": { "type": "string", "minLength": 1 }
+      }
+    },
+    "loan_terms": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["loan_amount", "property_purchase_price", "estimated_closing_costs", "proposed_monthly_payment_piti"],
+      "properties": {
+        "loan_purpose": { "type": "string" },
+        "loan_amount": { "type": "number" },
+        "property_purchase_price": { "type": "number" },
+        "estimated_closing_costs": { "type": "number" },
+        "proposed_monthly_payment_piti": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": ["total_piti"],
+          "properties": {
+            "principal_and_interest": { "type": "number" },
+            "property_taxes": { "type": "number" },
+            "homeowners_insurance": { "type": "number" },
+            "hoa_dues": { "type": "number" },
+            "total_piti": { "type": "number" }
+          }
+        }
+      }
+    },
+    "applicants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["applicant_id", "role", "full_name"],
+        "properties": {
+          "applicant_id": { "type": "string" },
+          "role": { "type": "string", "enum": ["PRIMARY_BORROWER", "CO_BORROWER", "NON_BORROWING_SPOUSE"] },
+          "full_name": { "type": "string" },
+          "ssn_last4": { "type": "string" },
+          "stated_employment_status": { "type": "string" },
+          "on_property_title": { "type": "boolean" },
+          "pos_stated_monthly_income": { "type": "number" },
+          "pos_stated_liquid_assets": { "type": "number" }
+        }
+      }
+    },
+    "credit_bureau_liabilities": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["tradelines"],
+      "properties": {
+        "bureau_source": { "type": "string" },
+        "pull_date": { "type": "string" },
+        "credit_score_representative": { "type": "number" },
+        "tradelines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["tradeline_id", "creditor", "monthly_payment", "applicant_id"],
+            "properties": {
+              "tradeline_id": { "type": "string" },
+              "creditor": { "type": "string" },
+              "account_type": { "type": "string" },
+              "unpaid_balance": { "type": "number" },
+              "monthly_payment": { "type": "number", "minimum": 0 },
+              "applicant_id": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "verification_evidence": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["tier_1_digital_feeds", "tier_2_uploaded_documents"],
+      "properties": {
+        "tier_1_digital_feeds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["feed_id", "provider", "applicant_id", "payload_ref"],
+            "properties": {
+              "feed_id": { "type": "string" },
+              "provider": { "type": "string" },
+              "verification_type": { "type": "string" },
+              "applicant_id": { "type": "string" },
+              "payload_ref": { "type": "string" }
+            }
+          }
+        },
+        "tier_2_uploaded_documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["doc_id", "applicant_id", "pos_upload_label", "file_ref"],
+            "properties": {
+              "doc_id": { "type": "string" },
+              "applicant_id": { "type": "string" },
+              "pos_upload_label": { "type": "string" },
+              "mime_type": { "type": "string" },
+              "file_ref": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

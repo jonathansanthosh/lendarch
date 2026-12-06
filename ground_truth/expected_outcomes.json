@@ -1,0 +1,101 @@
+{
+  "TC01_tier1_happy_path": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gse_relief_eligible": true,
+    "audit_copy_token": "act_sandbox_fannie_du_9948102a7b",
+    "gross_monthly_qualifying_income": 11200.0,
+    "verified_liquid_assets": 132500.0,
+    "required_cash_to_close": 99000.0,
+    "dti_percent": 27.57
+  },
+  "TC02_clean_6mo_bank_statement_wow_path": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_DTI_EXCEEDED",
+    "gross_monthly_qualifying_income": 5780.0,
+    "verified_liquid_assets": 145395.0,
+    "required_cash_to_close": 88500.0,
+    "dti_percent": 49.63,
+    "notes": "Corrected after reading the statements. Twelve $2,890 payroll deposits over May-Oct 2026 average $5,780.00 a month once the $1,000 internal transfer and $350 Zelle credit are excluded. Checking $78,180.00 plus savings $67,215.00 is $145,395.00 and covers $88,500 cash to close, but debts of $410 plus PITI of $2,458.56 produce 49.63% DTI, over the Non-QM 43% cap. The earlier $6,261.67 figure annualized the net deposit as if it were gross biweekly pay and still would not have cleared 43%."
+  },
+  "TC03_low_dpi_credit_union_photo_gate": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_LOW_OCR_CONFIDENCE_RESCAN_REQUIRED",
+    "missing_or_illegible_items": [
+      "Des Moines Community Credit Union Oct 2026 Statement (DOC-01) failed OCR legibility threshold; request clear PDF or high-DPI scan."
+    ]
+  },
+  "TC04_incomplete_2_of_6_months_gate": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_INSUFFICIENT_STATEMENT_HISTORY",
+    "missing_or_illegible_items": [
+      "Missing 4 consecutive monthly checking statements (May 2026 \u2013 August 2026) required by NON_QM:BANK_STMT_6MO_ALT."
+    ]
+  },
+  "TC05_one_time_bonus_spike_normalization": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_DTI_EXCEEDED_AFTER_SPIKE_NORMALIZATION",
+    "normalized_gross_monthly_income": 4000.0,
+    "stated_income_rejected": 7000.0,
+    "dti_percent": 61.59
+  },
+  "TC06_multi_year_seasonal_income_validation": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_SEASONAL_INCOME_VALIDATED",
+    "gross_monthly_qualifying_income": 10416.67,
+    "verified_liquid_assets": 145395.0,
+    "required_cash_to_close": 115850.0,
+    "dti_percent": 35.38
+  },
+  "TC07_non_borrowing_spouse_exclusion": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_NON_BORROWING_SPOUSE_EXCLUDED",
+    "gross_monthly_qualifying_income": 8333.33,
+    "excluded_tradeline_ids": [
+      "TRD-02"
+    ],
+    "dti_percent": 37.0
+  },
+  "TC08_tampered_ledger_and_paystub_rejection": {
+    "outcome": "REJECTED",
+    "reason_code": "ERR_LEDGER_MATH_MISMATCH",
+    "secondary_flags": [
+      "ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH"
+    ]
+  },
+  "TC09_non_contiguous_date_gap": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_NON_CONTIGUOUS_STATEMENT_GAP",
+    "missing_or_illegible_items": [
+      "Missing July 2026 checking statement (gap detected between June 2026 and August 2026)."
+    ]
+  },
+  "TC10_unverified_1yr_seasonal_income": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_DTI_EXCEEDED_SEASONAL_HISTORY_INSUFFICIENT",
+    "gross_monthly_qualifying_income": 8333.33,
+    "excluded_income_reason": "2025 seasonal W-2 ($25,000) lacks required 2-year history under Fannie Mae B3-3.3-08.",
+    "dti_percent": 44.22
+  },
+  "TC11_asset_shortfall_cash_to_close": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_INSUFFICIENT_ASSETS_CASH_TO_CLOSE",
+    "gross_monthly_qualifying_income": 11200.0,
+    "dti_percent": 28.47,
+    "verified_liquid_assets": 132500.0,
+    "required_cash_to_close": 191500.0,
+    "asset_shortfall_amount": 59000.0
+  },
+  "TC12_undisclosed_recurring_debt_detection": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_WITH_UNDISCLOSED_DEBT_INCLUDED",
+    "gross_monthly_qualifying_income": 8333.33,
+    "detected_undisclosed_debts": [
+      {
+        "payee": "TOYOTA FINANCIAL AUTO PMT",
+        "monthly_amount": 410.0
+      }
+    ],
+    "dti_percent": 39.7
+  }
+}

@@ -1,0 +1,59 @@
+# LendArch — what was built
+
+LendArch is a Next.js (React) underwriting desk. It reads a loan package, applies the investor guideline stored for `target_investor:product_code`, and returns one worksheet. The same engine serves the desk, the official 12-case suite, a case you compose, and `POST /api/webhook/pos`.
+
+Run it from this directory:
+
+```bash
+npm install
+npm run dev
+```
+
+Open the desk at `http://localhost:3000`. `npm run suite` runs the 12 official packages without the browser and exits non-zero if a worksheet disagrees with `ground_truth/expected_outcomes.json`.
+
+## Decision order
+
+1. The package must match `schemas/loan_package.schema.json`. The guideline key must exist.
+2. A photo or scan below the critical-field confidence floor stops the file before any DTI math. Born-digital PDFs are read as text and are not sent through OCR.
+3. A statement whose beginning balance plus credits minus debits misses the ending balance by more than the ledger tolerance is rejected. A paystub net that matches no payroll deposit in the same package, within the paystub tolerance, is a second flag.
+4. A product with no paystub requirement and no W-2 requirement (the Non-QM 6-month program) must have that many contiguous months on the deposit account. A hole in the middle is a gap hold. A short but unbroken suffix is an insufficient-history hold. Income is not guessed from the months that did arrive.
+5. Income comes from a Tier 1 payroll or Work Number feed when one is present, otherwise from paystubs, otherwise from clustered payroll deposits. One-time or unstable bonus and overtime are removed. A second employer is added only when that employer appears in at least `seasonal_income_min_years` distinct tax years. Joint-return wages that are not on a borrowing applicant's W-2 are not added.
+6. Monthly debts are the tradelines of `PRIMARY_BORROWER` and `CO_BORROWER`. A `NON_BORROWING_SPOUSE` tradeline is listed and excluded. A bank debit with the same payee and amount in at least `recurring_debt_min_months` distinct months, and not already on that borrower's report, is added.
+7. DTI is `(those debts + proposed PITI) / qualifying income`, rounded with half-up to the configured decimal places, then compared with `max_dti_percent`. A DTI failure is returned before a document-condition hold, so a loan that cannot qualify is rejected rather than paused.
+8. Cash to close is purchase price minus loan amount, plus estimated closing costs when that setting is on. Liquid balances are the latest ending balance, or the Tier 1 current balance, for account subtypes on the liquid list and not on the excluded list, owned by a borrowing applicant. A shortfall rejects the package after DTI has passed.
+
+## Output worksheet
+
+Every run returns the object defined by `schemas/underwriting_worksheet.schema.json`. The outcome is `QUALIFIED`, `INCOMPLETE_REQUEST_DOCS`, or `REJECTED`. The reason code, income components, asset lines, excluded tradelines, discovered debts, missing-document list, and calculation trace are always present. Dollar amounts use `currency_decimal_places`. The DTI comparison uses the rounded percentage.
+
+## Settings and guidelines
+
+`config/runtime_settings.json` holds the desk-wide rules (OCR floor, tolerances, pay-frequency factors, deposit exclusions, debt recurrence, Tier 1 document relief, liquid account types, rounding, file bounds, webhook secret). `config/investor_guidelines.json` holds one record per product. Both are validated on read and on save. The settings screen and the guideline screen edit those files. Reset on the settings screen restores `lib/defaults.ts`.
+
+Changing a threshold changes the next decision. Examples that the official suite depends on: the OCR floor fails the Des Moines credit-union photo; two seasonal years include NorthPark on TC06 and exclude the single-year Galleria W-2 on TC10; a Tier 1 payroll feed satisfies the two-year W-2 gate, which is why TC01 qualifies with one digital W-2; two months of the same Toyota debit, missing from the credit report, are added on TC12.
+
+## Official-suite correction
+
+TC01 qualifying income is **$11,200.00** a month from Claire Bennett's monthly Plaid payroll. Checking $34,500 plus brokerage $98,000 is $132,500. DTI is 27.57%. The earlier $12,400.01 figure belonged to an illustrative payroll example, and it does not produce 27.57% on this loan.
+
+TC02 is **rejected**. The six checking statements show twelve $2,890 payroll deposits. After the internal transfer and the Zelle credit are removed, qualifying income is **$5,780.00** a month. Assets are $145,395 and cover $88,500 cash to close. Debts of $410 plus PITI of $2,458.56 produce **49.63%** DTI, over the Non-QM cap of 43%. The earlier qualified result and the $6,261.67 figure treated a net deposit as gross biweekly pay (`2890 × 26 / 12`) and still would not have cleared 43%. `ground_truth/expected_outcomes.json`, the traceability matrix, and `README.txt` now match the statements.
+
+## Image confidence
+
+A JPEG or PNG is scored from its shorter side divided by `minimum_image_short_side_px` (default 1,000) and from its bytes per pixel divided by `ocr_min_bytes_per_pixel` (default 0.08). When Tesseract.js returns a non-zero mean confidence, that score can only lower the result. The critical-field floor (default 0.90) is compared with the combined score. The Des Moines photo is 360×476 pixels and about 0.03 bytes per pixel, so it is sent back for a clearer copy and DTI is not calculated. Digital statement PDFs do not go through this gate.
+
+## Where files live
+
+| Path | Role |
+|---|---|
+| `app/` | React desk: suite, cases, guidelines, settings, webhook |
+| `app/api/webhook/pos` | POS/LOS intake |
+| `lib/engine.ts` | Decision pipeline |
+| `schemas/` | JSON Schema for every stored or accepted document |
+| `docs/schemas/` | Plain-language field notes for those schemas |
+| `config/runtime_settings.json` | Desk-wide settings |
+| `config/investor_guidelines.json` | Product rules |
+| `data/custom_cases/` | Cases saved from the desk |
+| `data/uploads/` | Files uploaded onto a case |
+| `data/runs/` | Worksheets |
+| `data/webhook_receipts/` | Webhook receipts |

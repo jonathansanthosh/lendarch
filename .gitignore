@@ -1,0 +1,7 @@
+node_modules
+.next
+data/runs
+data/webhook_receipts
+data/uploads
+data/suite-last.json
+*.tsbuildinfo

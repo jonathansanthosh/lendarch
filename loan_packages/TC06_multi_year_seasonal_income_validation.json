@@ -1,0 +1,147 @@
+{
+  "package_metadata": {
+    "loan_id": "LN-TC06",
+    "source_system": "Blend_POS_v4.2",
+    "submission_timestamp": "2026-12-03T11:15:00Z",
+    "lender_id": "LEND-DAL-019",
+    "target_investor": "FANNIE_MAE",
+    "product_code": "CONV_30YR_FIXED"
+  },
+  "loan_terms": {
+    "loan_purpose": "PURCHASE",
+    "loan_amount": 420000.0,
+    "property_purchase_price": 525000.0,
+    "estimated_closing_costs": 10850.0,
+    "proposed_monthly_payment_piti": {
+      "principal_and_interest": 2518.11,
+      "property_taxes": 546.88,
+      "homeowners_insurance": 165.0,
+      "hoa_dues": 45.0,
+      "total_piti": 3274.99
+    }
+  },
+  "applicants": [
+    {
+      "applicant_id": "APP-01",
+      "role": "PRIMARY_BORROWER",
+      "full_name": "Marcus A. Holloway",
+      "ssn_last4": "7392",
+      "stated_employment_status": "EMPLOYED",
+      "on_property_title": true,
+      "pos_stated_monthly_income": 10416.67,
+      "pos_stated_liquid_assets": 145395.0
+    }
+  ],
+  "credit_bureau_liabilities": {
+    "bureau_source": "TransUnion_TriMerge",
+    "pull_date": "2026-12-03",
+    "credit_score_representative": 762,
+    "tradelines": [
+      {
+        "tradeline_id": "TRD-01",
+        "creditor": "Toyota Financial Services",
+        "account_type": "AUTO_INSTALLMENT",
+        "unpaid_balance": 14200.0,
+        "monthly_payment": 410.0,
+        "applicant_id": "APP-01"
+      }
+    ]
+  },
+  "verification_evidence": {
+    "tier_1_digital_feeds": [
+      {
+        "feed_id": "FEED-01",
+        "provider": "Equifax_The_Work_Number",
+        "verification_type": "VOE_VOI",
+        "applicant_id": "APP-01",
+        "payload_ref": "tier1_feeds/equifax_twn_voe_APP01_20261203.json"
+      },
+      {
+        "feed_id": "FEED-02",
+        "provider": "Halcyon_IRS",
+        "verification_type": "IRS_TRANSCRIPT",
+        "applicant_id": "APP-01",
+        "payload_ref": "tier1_feeds/halcyon_irs_transcript_APP01_20261203.json"
+      }
+    ],
+    "tier_2_uploaded_documents": [
+      {
+        "doc_id": "DOC-01",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "PAYSTUB",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/paystubs/holloway_m_paystub_20261115.pdf"
+      },
+      {
+        "doc_id": "DOC-02",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "PAYSTUB",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/paystubs/holloway_m_paystub_20261130.pdf"
+      },
+      {
+        "doc_id": "DOC-03",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "W2",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/w2s/holloway_m_w2_2024_base.pdf"
+      },
+      {
+        "doc_id": "DOC-04",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "W2",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/w2s/holloway_m_w2_2025_base.pdf"
+      },
+      {
+        "doc_id": "DOC-05",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "W2",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/w2s/holloway_m_w2_2024_seasonal.pdf"
+      },
+      {
+        "doc_id": "DOC-06",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "W2",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/w2s/holloway_m_w2_2025_seasonal.pdf"
+      },
+      {
+        "doc_id": "DOC-07",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "TAX_DOCUMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/tax_docs/holloway_irs_transcript_2024.pdf"
+      },
+      {
+        "doc_id": "DOC-08",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "TAX_DOCUMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/tax_docs/holloway_irs_transcript_2025.pdf"
+      },
+      {
+        "doc_id": "DOC-09",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "BANK_STATEMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/bank_statements/holloway_checking_202609.pdf"
+      },
+      {
+        "doc_id": "DOC-10",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "BANK_STATEMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/bank_statements/holloway_checking_202610.pdf"
+      },
+      {
+        "doc_id": "DOC-11",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "BANK_STATEMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/bank_statements/holloway_savings_202610.pdf"
+      }
+    ]
+  }
+}
