@@ -1,6 +1,6 @@
 LendArch underwriting desk
 ============================
-The React application lives in this directory. Install dependencies and start it with `npm install` then `npm run dev`. The desk is http://localhost:3000. `npm run suite` checks the 12 official packages. What the application enforces, and the TC02 correction, is written in docs/POST_IMPLEMENTATION.md.
+The React application lives in this directory. Install dependencies and start it with `npm install` then `npm run dev`. The desk is http://localhost:3000. `npm run suite` checks the 12 official packages. The first run that reads a Tier 2 page downloads the pinned Qwen2.5-3B document model into `models/` (about 2.1 GB) and uses it on every later run of this directory. What the application enforces, and the TC02 correction, is written in docs/POST_IMPLEMENTATION.md.
 
 LendArch End-to-End Test Suite v3 (Official Raw Vendor Schemas + 12 Scenarios)
 =============================================================================

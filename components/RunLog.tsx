@@ -26,7 +26,7 @@ export function RunLog({
       if (count >= lines.length) window.clearInterval(timer);
     }, 45);
     return () => window.clearInterval(timer);
-  }, [worksheet?.worksheet_id]);
+  }, [worksheet?.worksheet_id, loanPackage, lines.length]);
 
   return (
     <section className="card log-card">
@@ -34,7 +34,7 @@ export function RunLog({
         <h2 style={{ margin: 0 }}>Run log</h2>
         <span className="help">{title}</span>
       </div>
-      <p className="help">Received is the package that arrived. Processing is each engine step. Output is the worksheet that was written. Open Input JSON or Output JSON to see the full documents.</p>
+      <p className="help">Received is the package that arrived. Processing is each engine step, including what the document model thought and which figures it kept. Output is the worksheet that was written. Open Input JSON or Output JSON to see the full documents.</p>
       {!worksheet || !loanPackage ? (
         <p>Run one case to fill this log.</p>
       ) : (

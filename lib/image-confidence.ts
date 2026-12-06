@@ -8,6 +8,7 @@ export interface ImageScore {
   bytesPerPixel: number;
   method: string;
   detail: string;
+  text: string;
 }
 
 function jpegSize(buffer: Buffer): { width: number; height: number } | null {
@@ -38,7 +39,7 @@ function pngSize(buffer: Buffer): { width: number; height: number } | null {
 }
 
 type OcrWorker = {
-  recognize: (image: Buffer) => Promise<{ data: { confidence: number } }>;
+  recognize: (image: Buffer) => Promise<{ data: { confidence: number; text?: string } }>;
   terminate: () => Promise<unknown>;
 };
 
@@ -81,6 +82,7 @@ export async function scoreImage(filePath: string, settings: RuntimeSettings): P
       bytesPerPixel: 0,
       method: "unreadable-image",
       detail: "The file is not a JPEG or PNG that can be measured.",
+      text: "",
     };
   }
   const shortSide = Math.min(size.width, size.height);
@@ -91,11 +93,13 @@ export async function scoreImage(filePath: string, settings: RuntimeSettings): P
   let confidence = Math.min(sizeScore, detailScore);
   let method = "image-geometry";
   let ocrNote = "Tesseract was not applied.";
+  let text = "";
 
   try {
     const worker = await getWorker();
     if (worker) {
       const result = await worker.recognize(buffer);
+      text = result.data.text?.trim() ?? "";
       const ocr = Math.max(0, Math.min(1, result.data.confidence / 100));
       if (ocr > 0.01) confidence = Math.min(confidence, ocr);
       method = "tesseract-and-image-geometry";
@@ -112,5 +116,6 @@ export async function scoreImage(filePath: string, settings: RuntimeSettings): P
     bytesPerPixel: Math.round(bytesPerPixel * 1000) / 1000,
     method,
     detail: `${size.width}×${size.height} px, ${bytesPerPixel.toFixed(3)} bytes/pixel. Size score ${sizeScore.toFixed(2)}, detail score ${detailScore.toFixed(2)}. ${ocrNote}`,
+    text,
   };
 }

@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { shutdownDocumentModel } from "../lib/document-model";
 import { shutdownOcr } from "../lib/image-confidence";
 import { compareWorksheet } from "../lib/compare";
 import { underwrite } from "../lib/engine";
@@ -12,6 +13,7 @@ async function main() {
   const dir = fromRoot("loan_packages");
   const files = fs.readdirSync(dir).filter((name) => name.endsWith(".json")).sort();
   let failed = 0;
+  try {
   for (const file of files) {
     const caseId = file.replace(/\.json$/, "");
     const pkg = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")) as LoanPackage;
@@ -22,13 +24,20 @@ async function main() {
     if (mismatches.length) failed += 1;
     console.log(`${mark}  ${caseId}  ${worksheet.outcome}  ${worksheet.reason_code}  dti=${worksheet.dti_percent} income=${worksheet.gross_monthly_qualifying_income}`);
     for (const mismatch of mismatches) console.log(`      ${mismatch}`);
+    if (mismatches.length) {
+      for (const item of worksheet.missing_or_illegible_items) console.log(`      hold: ${item}`);
+    }
   }
   if (failed) {
     console.error(`${failed} case(s) failed`);
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    console.log(`All ${files.length} official cases passed.`);
   }
-  console.log(`All ${files.length} official cases passed.`);
-  await shutdownOcr();
+  } finally {
+    await shutdownDocumentModel();
+    await shutdownOcr();
+  }
 }
 
 main().catch((error) => {

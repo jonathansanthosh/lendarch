@@ -1,3 +1,4 @@
+import { DEFAULT_DOCUMENT_MODEL } from "./document-model";
 import type { RuntimeSettings } from "./types";
 
 export const DEFAULT_SETTINGS: RuntimeSettings = {
@@ -32,4 +33,5 @@ export const DEFAULT_SETTINGS: RuntimeSettings = {
   max_document_bytes: 20000000,
   webhook_enabled: true,
   webhook_shared_secret: "",
+  document_model_uri: DEFAULT_DOCUMENT_MODEL,
 };

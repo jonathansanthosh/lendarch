@@ -5,3 +5,4 @@ data/webhook_receipts
 data/uploads
 data/suite-last.json
 *.tsbuildinfo
+models/

@@ -25,6 +25,7 @@ export interface RuntimeSettings {
   max_document_bytes: number;
   webhook_enabled: boolean;
   webhook_shared_secret: string;
+  document_model_uri: string;
 }
 
 export interface InvestorGuideline {

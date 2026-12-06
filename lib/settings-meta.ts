@@ -32,6 +32,13 @@ export const SETTING_FIELDS: SettingField[] = [
     step: 1,
   },
   {
+    key: "document_model_uri",
+    group: "Document reading",
+    label: "Tier 2 document model",
+    help: "Pinned local model that reads every uploaded statement, paystub, W-2, and transcript. The same weights download into this project's models folder on whatever machine runs the desk. Temperature is fixed at 0 so a rerun of the same page produces the same reading. Restart the desk after changing it.",
+    kind: "string",
+  },
+  {
     key: "ocr_min_bytes_per_pixel",
     group: "Document reading",
     label: "Minimum image detail (bytes per pixel)",

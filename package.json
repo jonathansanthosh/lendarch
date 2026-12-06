@@ -2,6 +2,7 @@
   "name": "lendarch",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,6 +13,7 @@
     "ajv": "^8.17.1",
     "ajv-formats": "^3.0.1",
     "next": "^15.1.6",
+    "node-llama-cpp": "^3.22.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "tesseract.js": "^5.1.1"

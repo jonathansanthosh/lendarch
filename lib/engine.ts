@@ -1,5 +1,6 @@
 import fs from "fs";
 import crypto from "crypto";
+import { readDocument, readingTrace } from "./document-model";
 import { scoreImage } from "./image-confidence";
 import { money, namesMatch, roundHalfUp, significantOverlap } from "./money";
 import { resolveInsideRoot } from "./paths";
@@ -7,10 +8,6 @@ import {
   formatMonth,
   monthKey,
   num,
-  parseBankStatement,
-  parsePaystub,
-  parseTaxPdf,
-  parseW2,
   readPdf,
   shiftMonth,
   type BankStatement,
@@ -366,52 +363,77 @@ export async function underwrite(pkg: LoanPackage, source = "api"): Promise<Unde
   }
 
   const illegible: string[] = [];
+  if (pkg.verification_evidence.tier_2_uploaded_documents.length === 0) {
+    trace.push({
+      step: "Document model",
+      detail: "This package has no Tier 2 pages, so the document model was not asked to read one.",
+    });
+  }
   for (const doc of pkg.verification_evidence.tier_2_uploaded_documents) {
     const full = resolveInsideRoot(doc.file_ref);
     const stat = fs.statSync(full);
     if (stat.size > settings.max_document_bytes) {
       illegible.push(`${doc.doc_id} exceeds the ${settings.max_document_bytes} byte document limit.`);
+      trace.push({ step: "Document model", detail: `${doc.doc_id} is over the byte limit, so the model was not asked to read it.` });
       continue;
     }
     const mime = (doc.mime_type ?? "").toLowerCase();
     const isImage = mime.startsWith("image/") || /\.(jpe?g|png)$/i.test(doc.file_ref);
+    let pageText = "";
+    let pageCount = 1;
+    let imageBlocked = false;
     if (isImage) {
       const score = await scoreImage(full, settings);
       trace.push({
         step: "Image confidence",
         detail: `${doc.doc_id} scored ${score.confidence.toFixed(3)} by ${score.method}. ${score.detail} Floor is ${settings.ocr_critical_field_confidence_floor}.`,
       });
-      if (score.confidence < settings.ocr_critical_field_confidence_floor) {
-        illegible.push(
-          `${doc.doc_id} (${doc.file_ref}) scored ${score.confidence.toFixed(2)} confidence, below the ${settings.ocr_critical_field_confidence_floor} floor. Send a clear PDF or a higher-resolution scan.`,
-        );
+      pageText = score.text || "No readable text was recovered from this image.";
+      imageBlocked = score.confidence < settings.ocr_critical_field_confidence_floor;
+    } else {
+      const pdf = readPdf(full);
+      pageCount = pdf.pageCount;
+      if (pdf.pageCount > settings.max_document_pages) {
+        illegible.push(`${doc.doc_id} is ${pdf.pageCount} pages, over the ${settings.max_document_pages} page limit.`);
+        trace.push({ step: "Document model", detail: `${doc.doc_id} is over the page limit, so the model was not asked to read it.` });
+        continue;
       }
+      pageText = pdf.text || "No text layer was found in this PDF.";
+    }
+    const reading = await readDocument({
+      modelId: settings.document_model_uri,
+      docId: doc.doc_id,
+      fileRef: doc.file_ref,
+      text: pageText,
+      pageCount,
+    });
+    trace.push(...readingTrace(reading, doc.doc_id, doc.file_ref));
+    if (imageBlocked) {
+      illegible.push(
+        `${doc.doc_id} (${doc.file_ref}) scored below the ${settings.ocr_critical_field_confidence_floor} confidence floor. Send a clear PDF or a higher-resolution scan.`,
+      );
+      trace.push({
+        step: "Model decision",
+        detail: "The image is below the confidence floor, so the model's figures were not used and income was not calculated from this page.",
+      });
       continue;
     }
-    const pdf = readPdf(full);
-    if (pdf.pageCount > settings.max_document_pages) {
-      illegible.push(`${doc.doc_id} is ${pdf.pageCount} pages, over the ${settings.max_document_pages} page limit.`);
+    if (!reading.accepted) {
+      illegible.push(`${doc.doc_id} (${doc.file_ref}) ${reading.rejectReason}`);
       continue;
     }
-    const statement = parseBankStatement(doc.doc_id, doc.file_ref, pdf.text, pdf.pageCount);
-    const paystub = parsePaystub(doc.doc_id, doc.file_ref, pdf.text);
-    const w2 = parseW2(doc.doc_id, doc.file_ref, pdf.text);
-    const tax = parseTaxPdf(pdf.text);
-    if (statement) gathered.statements.push(statement);
-    else if (paystub) gathered.paystubs.push(paystub);
-    else if (w2) gathered.w2s.push(w2);
-    else if (tax) gathered.scheduleC.push({ taxYear: tax.taxYear, amount: tax.scheduleC });
-    else {
-      illegible.push(`${doc.doc_id} (${doc.file_ref}) could not be read as a statement, paystub, W-2, or tax transcript.`);
-    }
+    if (reading.statement) gathered.statements.push(reading.statement);
+    else if (reading.paystub) gathered.paystubs.push(reading.paystub);
+    else if (reading.w2) gathered.w2s.push(reading.w2);
+    else if (reading.tax) gathered.scheduleC.push({ taxYear: reading.tax.taxYear, amount: reading.tax.scheduleC });
   }
 
   if (illegible.length) {
     sheet.missing_or_illegible_items = illegible;
     trace.push({ step: "Legibility gate", detail: "Unreadable evidence stops the file before income or DTI is calculated." });
-    const reason = illegible.some((item) => /confidence|scan|resolution/i.test(item))
+    const reason = illegible.some((item) => /confidence floor|rescan|resolution/i.test(item))
       ? "ERR_LOW_OCR_CONFIDENCE_RESCAN_REQUIRED"
-      : illegible.some((item) => /page|byte/i.test(item))
+      : illegible.some((item) => /byte document limit|page limit/i.test(item))
         ? "ERR_DOCUMENT_EXCEEDS_BOUNDS"
         : "ERR_ILLEGIBLE_DOCUMENT";
     return finish(sheet, "INCOMPLETE_REQUEST_DOCS", reason, trace);
