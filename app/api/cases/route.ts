@@ -32,7 +32,14 @@ export async function POST(request: Request) {
     }
     const errors = validateLoanPackage(body.loan_package);
     if (errors.length) return NextResponse.json({ error: errors.join("; ") }, { status: 400 });
-    const record = { case_id: body.case_id, name: body.name, notes: body.notes ?? "", loan_package: body.loan_package };
+    const existing = readRecord<{ created_at?: string }>("custom_cases", body.case_id);
+    const record = {
+      case_id: body.case_id,
+      name: body.name,
+      notes: body.notes ?? "",
+      created_at: existing?.created_at ?? new Date().toISOString(),
+      loan_package: body.loan_package,
+    };
     writeRecord("custom_cases", body.case_id, record);
     return NextResponse.json(record);
   } catch (error) {

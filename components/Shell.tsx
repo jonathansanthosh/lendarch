@@ -10,6 +10,7 @@ const LINKS = [
   ["/guidelines", "Guidelines"],
   ["/settings", "Settings"],
   ["/webhook", "Webhook"],
+  ["/about", "About"],
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {

@@ -6,8 +6,8 @@ import type { LoanPackage } from "@/lib/types";
 interface Catalog {
   tier1: string[];
   tier2: string[];
-  official: { file: string; loan_id: string; borrower: string; guideline_key: string }[];
-  custom: { case_id: string; name: string; loan_package: LoanPackage }[];
+  official: { file: string; loan_id: string; borrower: string; guideline_key: string; created_at?: string }[];
+  custom: { case_id: string; name: string; created_at?: string; loan_package: LoanPackage }[];
   guidelines?: string[];
 }
 
@@ -50,6 +50,30 @@ export default function CasesPage() {
   useEffect(() => { refresh(); }, []);
 
   const selectedKey = `${pkg.package_metadata.target_investor}:${pkg.package_metadata.product_code}`;
+  const starters = useMemo(() => {
+    const official = (catalog?.official ?? []).map((item) => ({
+      id: `official:${item.file}`,
+      label: `${item.loan_id} · ${item.borrower}`,
+      created: item.created_at ?? "",
+      source: "official" as const,
+      file: item.file,
+    }));
+    const saved = (catalog?.custom ?? []).map((item) => {
+      const borrower = item.loan_package.applicants.find((applicant) => applicant.role === "PRIMARY_BORROWER")?.full_name
+        || item.loan_package.applicants[0]?.full_name
+        || "";
+      return {
+        id: `custom:${item.case_id}`,
+        label: borrower ? `${item.name} · ${borrower}` : item.name,
+        created: item.created_at ?? "",
+        source: "custom" as const,
+        case_id: item.case_id,
+        name: item.name,
+        loan_package: item.loan_package,
+      };
+    });
+    return [...official, ...saved].sort((a, b) => a.created.localeCompare(b.created) || a.label.localeCompare(b.label));
+  }, [catalog]);
   const feeds = useMemo(() => new Set(pkg.verification_evidence.tier_1_digital_feeds.map((feed) => feed.payload_ref)), [pkg]);
   const docs = useMemo(() => new Set(pkg.verification_evidence.tier_2_uploaded_documents.map((doc) => doc.file_ref)), [pkg]);
 
@@ -205,27 +229,29 @@ export default function CasesPage() {
       <div className="grid cols-2">
         <div className="card">
           <h2>Start from</h2>
-          <div className="field"><span>Official package — load it into the form</span>
-            {(catalog?.official ?? []).map((item) => (
-              <div className="row" key={item.file} style={{ justifyContent: "space-between", marginBottom: 6 }}>
-                <span>{item.loan_id} · {item.borrower}</span>
-                <button className="small secondary" type="button" onClick={() => loadOfficial(item.file)}>Load</button>
+          <div className="field"><span>Load a package into the form. Newer cases are listed under older ones.</span>
+            {starters.map((item) => (
+              <div className="row" key={item.id} style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                <span>{item.label}</span>
+                <span className="row">
+                  <button
+                    className="small secondary"
+                    type="button"
+                    onClick={() => {
+                      if (item.source === "official") loadOfficial(item.file);
+                      else {
+                        setName(item.name);
+                        update(item.loan_package);
+                      }
+                    }}
+                  >Load</button>
+                  {item.source === "custom" && (
+                    <button className="small secondary danger" type="button" onClick={() => remove(item.case_id)}>Delete</button>
+                  )}
+                </span>
               </div>
             ))}
           </div>
-          {(catalog?.custom ?? []).length > 0 && (
-            <>
-              <h2>Saved on this desk</h2>
-              <ul>
-                {catalog?.custom.map((item) => (
-                  <li key={item.case_id}>
-                    <button className="secondary" onClick={() => { setName(item.name); update(item.loan_package); }}>{item.name}</button>
-                    <button className="secondary danger" onClick={() => remove(item.case_id)}>Delete</button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
         </div>
         <div className="card">
           <h2>New case</h2>

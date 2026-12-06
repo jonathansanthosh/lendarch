@@ -77,6 +77,15 @@ a { color: inherit; }
 .metric { font-family: var(--serif); font-size: 32px; letter-spacing: -0.03em; }
 .label { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
 
+.about p { max-width: 68ch; }
+.about h3 { margin: 18px 0 6px; font-size: 16px; font-family: var(--serif); font-weight: 560; }
+.about .subcard h3 { margin-top: 0; }
+.formula { font-family: var(--serif); font-size: 22px; letter-spacing: -0.02em; margin: 4px 0 12px; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; }
+.steps .n { font-family: var(--serif); color: var(--muted); font-size: 18px; }
+.about .subcard p { margin: 0 0 8px; }
+
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 button, .button {
   font: inherit;
