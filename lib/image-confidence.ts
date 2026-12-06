@@ -72,7 +72,10 @@ async function getWorker() {
  * that score down.
  */
 export async function scoreImage(filePath: string, settings: RuntimeSettings): Promise<ImageScore> {
-  const buffer = fs.readFileSync(filePath);
+  return scoreBuffer(fs.readFileSync(filePath), settings);
+}
+
+export async function scoreBuffer(buffer: Buffer, settings: RuntimeSettings): Promise<ImageScore> {
   const size = jpegSize(buffer) ?? pngSize(buffer);
   if (!size) {
     return {

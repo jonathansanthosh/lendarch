@@ -40,7 +40,7 @@ TC02 is **rejected**. The six checking statements show twelve $2,890 payroll dep
 
 ## Image confidence
 
-A JPEG or PNG is scored from its shorter side divided by `minimum_image_short_side_px` (default 1,000) and from its bytes per pixel divided by `ocr_min_bytes_per_pixel` (default 0.08). When Tesseract.js returns a non-zero mean confidence, that score can only lower the result. The critical-field floor (default 0.90) is compared with the combined score. The Des Moines photo is 360×476 pixels and about 0.03 bytes per pixel, so it is sent back for a clearer copy and DTI is not calculated. The document model still reads the recovered text, and that reading is in the run log, but the figures are not passed to income or DTI.
+A JPEG or PNG is scored from its shorter side divided by `minimum_image_short_side_px` (default 1,000) and from its bytes per pixel divided by `ocr_min_bytes_per_pixel` (default 0.08). When Tesseract.js returns a non-zero mean confidence, that score can only lower the result. The critical-field floor (default 0.90) is compared with the combined score. The Des Moines photo is 360×476 pixels and about 0.03 bytes per pixel, so it is sent back for a clearer copy and DTI is not calculated. The document model still reads the recovered text, and that reading is in the run log, but the figures are not passed to income or DTI. A PDF with a text layer keeps that text. A PDF with none is rendered to a JPEG and scored the same way. A `.docx` is read as document text, and a HEIC or TIFF is converted to JPEG before the photo gate.
 
 ## Tier 2 document model
 

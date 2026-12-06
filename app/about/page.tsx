@@ -11,6 +11,7 @@ const TABS = [
   { id: "dti", label: "DTI and cash" },
   { id: "documents", label: "Documents" },
   { id: "technology", label: "Technology" },
+  { id: "gaps", label: "Gaps" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -40,6 +41,7 @@ export default function AboutPage() {
         {tab === "dti" && <Dti />}
         {tab === "documents" && <Documents />}
         {tab === "technology" && <Technology />}
+        {tab === "gaps" && <Gaps />}
       </div>
     </div>
   );
@@ -123,7 +125,7 @@ function Path() {
           <span className="n">4</span>
           <div>
             <strong>Each uploaded page is read.</strong>
-            <p>A JPEG or PNG is scored for sharpness first. A PDF contributes the text already embedded in the file. That text is handed to the local document model, which copies the figures and writes a short explanation. A package with no uploaded pages logs that the model was not asked.</p>
+            <p>A JPEG, PNG, HEIC, or TIFF is scored for sharpness first. HEIC and TIFF are converted to JPEG before that score. A PDF with a text layer contributes those embedded words. A PDF with no text layer is rendered to an image and scored the same way as a photo. A Word document contributes its own text, and a picture inside it is scored as a photo. That text is handed to the local document model, which copies the figures and writes a short explanation. A package with no uploaded pages logs that the model was not asked.</p>
           </div>
         </li>
         <li>
@@ -137,7 +139,7 @@ function Path() {
           <span className="n">6</span>
           <div>
             <strong>Each statement has to add up.</strong>
-            <p>Beginning balance, plus credits, minus debits, has to land on the printed ending balance, within a penny. The model is told to copy an ending balance that does not tie. The ledger check is what rejects the file. A paystub net that matches no payroll deposit is recorded as a second flag on that same worksheet.</p>
+            <p>Beginning balance, plus credits, minus debits, has to land on the printed ending balance, within a penny. The model copies the ending balance that is printed. The ledger check rejects the file when those two figures disagree. A paystub whose net pay matches no payroll deposit is recorded on the same worksheet. The worked example is below.</p>
           </div>
         </li>
         <li>
@@ -169,6 +171,11 @@ function Path() {
           </div>
         </li>
       </ol>
+      <h3>When a page has been altered</h3>
+      <p>These checks compare a page with its own math, and a paystub with a deposit in the same file. They are the desk’s tamper checks.</p>
+      <p>On a bank statement, beginning balance plus credits minus debits has to equal the printed ending balance, within a penny. The model is told to copy that ending balance as printed, so an inflated total stays inflated. The ledger check is what rejects the file, with reason <code>ERR_LEDGER_MATH_MISMATCH</code>. In the official tampered case, the rows add to $6,090 and the statement prints $46,090.</p>
+      <p>Net pay on a paystub is compared with a payroll deposit in the same package, again within a penny. In that same case the stub says $6,500 and the deposit is $2,890, so the worksheet also carries <code>ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH</code>. That mismatch is a second flag on the worksheet. The rejection reason is the broken ledger.</p>
+      <p>A dollar amount the model cannot find printed on the page is discarded, and the page is sent back to be read again. A recurring debit the credit report left off is handled on the DTI tab: the same payee and amount in two or more months is added to the ratio, and the file can still qualify.</p>
       <p>A file that clears every gate is qualified. The reason on the worksheet names what was notable: a straight pass, a second job that had enough history, a spouse’s tradeline left off, a recurring debit the credit report did not list, or income taken from clustered deposits.</p>
     </>
   );
@@ -228,10 +235,10 @@ function Documents() {
     <>
       <h2>How a document is read, and what is taken from it</h2>
       <p>Uploaded pages are evidence. The model’s job is to copy what is printed into a fixed set of fields, and to say in two or three sentences what the page is and which figures it copied. Those sentences are the “Model thinking” lines in the run log.</p>
-      <p>A dollar figure is kept only when that exact amount is printed on the page. A W-2 year and EIN have to appear on the page as well. A figure the model invents is discarded, and the page is treated as unreadable. The model is instructed to leave an ending balance alone when the rows do not add up to it.</p>
+      <p>A dollar figure is kept only when that exact amount is printed on the page. A W-2 year and EIN have to appear on the page as well. A figure the model invents is discarded, and the page is treated as unreadable. The model is instructed to leave an ending balance alone when the rows do not add up to it. That copied total is what the ledger check on the Decision path compares, and a miss of more than a penny rejects the file.</p>
       <h3>Before the model sees the page</h3>
-      <p>A JPEG or PNG is scored from its shorter side and from how much detail is in the file. Tesseract.js then reads the words, and its confidence can only lower that score. The default floor is 0.90. Under the floor, the model may still describe the page, and that description stays in the log, but the figures are not used and the file is sent back for a clearer copy. The official suite includes a small credit-union photo that fails this check.</p>
-      <p>A PDF is handled as text, not as a photo. The words already embedded in the file are what the model reads. A scanned PDF with no text layer is not run through the photo reader, so there is nothing to copy. A file over the page limit or the byte limit is not sent to the model at all. Both limits are in Settings.</p>
+      <p>A JPEG or PNG is scored from its shorter side and from how much detail is in the file. A HEIC or TIFF is converted to JPEG first, then scored the same way. Tesseract.js then reads the words, and its confidence can only lower that score. The default floor is 0.90. Under the floor, the model may still describe the page, and that description stays in the log, but the figures are not used and the file is sent back for a clearer copy. The official suite includes a small credit-union photo that fails this check.</p>
+      <p>A PDF that already contains words is read from that text layer, so the figures stay exact. A PDF with no text layer, a scan, is rendered to a JPEG and put through the same photo gate. A Word document (.docx) is read from the document itself. A picture embedded in it is scored as a photo, and its words are added only when it clears the floor. A file over the page limit or the byte limit is not sent to the model at all. Both limits are in Settings.</p>
       <div className="grid cols-2">
         <div className="subcard">
           <h3>Bank statement</h3>
@@ -262,7 +269,12 @@ function Technology() {
   return (
     <>
       <h2>What does the work at each step</h2>
-      <p>The document model copies pages. Everything after that is arithmetic in the engine, using the guideline and the settings on this desk. <Link href="/guidelines">Guidelines</Link> hold the windows and the DTI cap. <Link href="/settings">Settings</Link> hold the confidence floor, the tolerances, which deposit phrases are ignored, and which account types count as cash.</p>
+      <p><Link href="/guidelines">Guidelines</Link> hold the windows and the DTI cap. <Link href="/settings">Settings</Link> hold the confidence floor, the tolerances, which deposit phrases are ignored, and which account types count as cash.</p>
+      <h3>Code, then the model, then code</h3>
+      <p>A Tier 2 page is handled in three passes so the model can copy a page it has never seen, and still cannot qualify or reject the loan.</p>
+      <p>Code goes first. The package is checked, the product is looked up, and the file is sorted. A photo is scored. A HEIC or TIFF is converted to JPEG before that score. A PDF with embedded words keeps those words. A PDF without them is rendered to a JPEG and scored. A Word document is read as text, and a picture inside it is scored as a photo. Keywords in the resulting text pick a fixed JSON shape. On a statement, the number of transactions is fixed to the number of dates on the page. The model’s temperature is 0, so it copies rather than samples.</p>
+      <p>The model is the middle pass. It fills that shape: the figures, the document type, and two or three sentences of explanation. The shape has no field for an outcome, a ratio, or a reason code. Those sentences are written into the log. The engine does not read them back as a decision.</p>
+      <p>Code goes last. A kept dollar amount has to appear on the page, and a W-2 year and EIN have to appear as printed. A figure that fails that check is discarded and the page is sent back. A photo under the confidence floor can still be described, and those figures are dropped before income or DTI. The ledger, the monthly conversion, the debts, the ratio, and cash to close are ordinary arithmetic after that. A digital feed never goes through the model at all. The Gaps tab is where that last check still lets a copied field through.</p>
       <table>
         <thead>
           <tr>
@@ -288,8 +300,20 @@ function Technology() {
             <td>A size and detail check, then Tesseract.js for the words. The recognizer can lower the score. It cannot raise a blurry photo over the floor.</td>
           </tr>
           <tr>
-            <td>Read a PDF</td>
-            <td>The text layer already in the file. This is a decode step, not a model and not a photo recognizer.</td>
+            <td>Read a digital PDF</td>
+            <td>The text layer already in the file. This is a decode step. The pages are not photographed.</td>
+          </tr>
+          <tr>
+            <td>Read a scanned PDF</td>
+            <td>MuPDF renders each page to a JPEG when the text layer is empty. That JPEG then takes the photo gate above.</td>
+          </tr>
+          <tr>
+            <td>Read a Word document</td>
+            <td>Mammoth reads the .docx text. An embedded JPEG, PNG, HEIC, or TIFF is scored as a photo, and its words are added only when it clears the floor.</td>
+          </tr>
+          <tr>
+            <td>Read a HEIC or TIFF</td>
+            <td>Converted to JPEG, then scored with the photo gate. HEIC uses heic-convert. TIFF uses sharp.</td>
           </tr>
           <tr>
             <td>Copy the figures</td>
@@ -305,6 +329,29 @@ function Technology() {
           </tr>
         </tbody>
       </table>
+    </>
+  );
+}
+
+function Gaps() {
+  return (
+    <>
+      <h2>What this desk does not yet pin down</h2>
+      <p>The decision itself stays in code. These are the places where a copied field is still trusted, or where a check the worksheet sounds like it ran was never performed.</p>
+      <h3>Fields the model can still move</h3>
+      <p>Dollar amounts are checked against the page. Several fields that change the math are not.</p>
+      <p>The one-time flag is a yes or no from the model. When it is yes, bonus and overtime leave qualifying income. Nothing checks that the stub actually says one-time, discretionary, or spot. Pay frequency, the pay date, the account holder, and the account type (checking, savings, or other) are also taken as copied. Frequency is what turns a stub into a monthly figure. The pay date is the freshness window. The holder and the account type decide whose cash counts.</p>
+      <p>A transaction amount has to be printed. The description does not, and the sign is checked as an absolute value, so a credit and a debit of the same dollars both pass. Descriptions are how the engine tells payroll from Zelle and how it finds a recurring debit the credit report missed.</p>
+      <p>A pay figure of zero skips the “must be printed” check, so a bonus that is really on the stub can be copied as zero and disappear. The amount check is also a substring: it looks for <code>90.00</code> anywhere in the page, and the printed amount <code>6090.00</code> contains <code>90.00</code>, so a made-up $90 can survive. The model is shown the first 12,000 characters of the page, so a long statement can be cut off before the later rows.</p>
+      <h3>Pages and file types</h3>
+      <p>JPEG, PNG, HEIC, TIFF, a digital PDF, a scanned PDF, and a .docx are read. The model still sees recovered text, not the picture. A WebP, a GIF, an old .doc file, and a password-protected PDF are not read. A HEIC or TIFF that the converter cannot open is sent back the same way.</p>
+      <p>A rendered scan is a new JPEG, and the photo floor measures that JPEG. A very small or blurry render still stops the file. A clean page saved as a highly compressed image can also fall under the bytes-per-pixel part of the floor. Several scanned pages are handed to the model as one block of text, so a file that is really many statements is still one reading.</p>
+      <p>Inside a Word document, an embedded picture that misses the floor is left out when the document already has text. If the document is only that picture, the file is held. A picture in some other format, such as a Windows metafile, is left out.</p>
+      <h3>Checks it does not run</h3>
+      <p>The credit score, the income the borrower typed, and the assets they typed stay on the package. None of them is compared with a cutoff or with the verified figures. The number the model reports as its own confidence is logged. The floor that stops a file is the photo score computed in code.</p>
+      <p>A Halcyon feed’s Schedule C net is used for a self-employed borrower. The W-2 wage rows in that same feed are stored and then ignored. Seasonal income comes from uploaded W-2 pages. The employee name on a W-2 or a paystub is not matched to a borrower before the wages count. Asset balances are matched: the holder has to be a borrowing applicant.</p>
+      <p>A paystub whose net matches no payroll deposit is recorded as <code>ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH</code>. That flag alone does not reject the file. The rejection in the official tampered case is the broken ledger, and the paystub mismatch is listed beside it. A stub that disagrees with a deposit, on a statement that still adds up, continues through income and DTI.</p>
+      <p>The desk decides from the package it was given. It does not pull a credit report, order an appraisal, or run a title search, and it does not score identity fraud. A tradeline, a feed, or a page is used as it arrived.</p>
     </>
   );
 }

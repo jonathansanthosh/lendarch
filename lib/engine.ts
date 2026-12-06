@@ -1,14 +1,13 @@
 import fs from "fs";
 import crypto from "crypto";
 import { readDocument, readingTrace } from "./document-model";
-import { scoreImage } from "./image-confidence";
+import { prepareDocument } from "./prepare-document";
 import { money, namesMatch, roundHalfUp, significantOverlap } from "./money";
 import { resolveInsideRoot } from "./paths";
 import {
   formatMonth,
   monthKey,
   num,
-  readPdf,
   shiftMonth,
   type BankStatement,
   type Paystub,
@@ -389,29 +388,15 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
       continue;
     }
     const mime = (doc.mime_type ?? "").toLowerCase();
-    const isImage = mime.startsWith("image/") || /\.(jpe?g|png)$/i.test(doc.file_ref);
-    let pageText = "";
-    let pageCount = 1;
-    let imageBlocked = false;
-    if (isImage) {
-      trace.push({ step: "Image confidence", detail: `Scoring ${doc.doc_id} before the model reads it.` });
-      const score = await scoreImage(full, settings);
-      trace.push({
-        step: "Image confidence",
-        detail: `${doc.doc_id} scored ${score.confidence.toFixed(3)} by ${score.method}. ${score.detail} Floor is ${settings.ocr_critical_field_confidence_floor}.`,
-      });
-      pageText = score.text || "No readable text was recovered from this image.";
-      imageBlocked = score.confidence < settings.ocr_critical_field_confidence_floor;
-    } else {
-      const pdf = readPdf(full);
-      pageCount = pdf.pageCount;
-      if (pdf.pageCount > settings.max_document_pages) {
-        illegible.push(`${doc.doc_id} is ${pdf.pageCount} pages, over the ${settings.max_document_pages} page limit.`);
-        trace.push({ step: "Document model", detail: `${doc.doc_id} is over the page limit, so the model was not asked to read it.` });
-        continue;
-      }
-      pageText = pdf.text || "No text layer was found in this PDF.";
+    const prepared = await prepareDocument(full, mime, settings);
+    for (const note of prepared.notes) trace.push(note);
+    if (prepared.skipModel) {
+      illegible.push(...prepared.holdItems.map((item) => `${doc.doc_id} (${doc.file_ref}) ${item}`));
+      continue;
     }
+    const pageText = prepared.text;
+    const pageCount = prepared.pageCount;
+    const imageBlocked = prepared.imageBlocked;
     const reading = await readDocument({
       modelId: settings.document_model_uri,
       docId: doc.doc_id,

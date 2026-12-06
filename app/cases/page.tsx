@@ -95,7 +95,7 @@ export default function CasesPage() {
 
   function toggleDoc(file: string) {
     const existing = pkg.verification_evidence.tier_2_uploaded_documents.filter((doc) => doc.file_ref !== file);
-    const nextDocs = docs.has(file) ? existing : [...existing, { doc_id: `DOC-${existing.length + 1}`, applicant_id: "APP-01", pos_upload_label: labelFor(file), mime_type: file.endsWith(".jpg") ? "image/jpeg" : "application/pdf", file_ref: file }];
+    const nextDocs = docs.has(file) ? existing : [...existing, { doc_id: `DOC-${existing.length + 1}`, applicant_id: "APP-01", pos_upload_label: labelFor(file), mime_type: mimeFor(file), file_ref: file }];
     update({ ...pkg, verification_evidence: { ...pkg.verification_evidence, tier_2_uploaded_documents: nextDocs } });
   }
 
@@ -449,7 +449,7 @@ export default function CasesPage() {
               {feedTab === "tier2" && (
                 <>
                   <p className="help">Pages attached to this package. They are read when the case is run from the official suite.</p>
-                  <div className="field"><span>Upload a PDF or photo into this case</span><p className="help">A JPEG or PNG is read as a photo. Other files are read as PDF text.</p><input type="file" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /></div>
+                  <div className="field"><span>Upload a document or photo into this case</span><p className="help">A PDF with text is read as text. A scanned PDF is rendered and scored as a photo. A Word document (.docx) is read as text, and a picture inside it is scored as a photo. JPEG, PNG, HEIC, and TIFF are photos.</p><input type="file" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /></div>
                   <div style={{ maxHeight: 280, overflow: "auto" }}>
                     {(catalog?.tier2 ?? []).concat([...docs].filter((file) => file.startsWith("data/uploads"))).map((file) => (
                       <label key={file} className="row"><input type="checkbox" checked={docs.has(file)} onChange={() => toggleDoc(file)} />{file}</label>
@@ -483,6 +483,15 @@ function labelFor(file: string) {
   if (file.includes("/w2s/")) return "W2";
   if (file.includes("tax_docs")) return "TAX_DOCUMENT";
   return "BANK_STATEMENT";
+}
+function mimeFor(file: string) {
+  const lower = file.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".heic") || lower.endsWith(".heif")) return "image/heic";
+  if (lower.endsWith(".tif") || lower.endsWith(".tiff")) return "image/tiff";
+  if (lower.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  return "application/pdf";
 }
 
 const SECTIONS = [
