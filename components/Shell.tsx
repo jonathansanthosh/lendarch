@@ -13,7 +13,7 @@ const LENDING: [string, string][] = [
 const ADMIN: [string, string][] = [
   ["/integration", "Integration demo"],
   ["/suite", "Test cases"],
-  ["/cases", "Cases"],
+  ["/cases", "Manage cases"],
   ["/guidelines", "Guidelines"],
   ["/settings", "Settings"],
   ["/webhook", "Webhook"],
