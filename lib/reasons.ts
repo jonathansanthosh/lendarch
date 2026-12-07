@@ -63,6 +63,30 @@ export const REASONS: Record<string, { title: string; detail: string }> = {
     title: "Underwriter review: DTI close to the limit",
     detail: "Debt-to-income is within the lender's review band under the program limit.",
   },
+  REVIEW_DECLINING_VARIABLE_BASE: {
+    title: "Underwriter review: hourly pay is falling",
+    detail: "Hours or the hourly rate are lower this year. The lower current pace is what was counted, and an underwriter confirms it.",
+  },
+  REVIEW_VARIABLE_BASE_SHORT_HISTORY: {
+    title: "Underwriter review: hourly history is short",
+    detail: "Base pay varies with the hours, and there is less than a year of history. It is not counted until an underwriter accepts it.",
+  },
+  REVIEW_DECLINING_SEASONAL_INCOME: {
+    title: "Underwriter review: seasonal pay is falling",
+    detail: "The most recent season paid less than the one before. It is not counted automatically.",
+  },
+  REVIEW_SEASONAL_CONTINUANCE: {
+    title: "Underwriter review: a seasonal job may be between seasons",
+    detail: "The borrower says the job is seasonal and simply out of season. An underwriter decides whether it will continue.",
+  },
+  REVIEW_CHECK_PAID_INCOME: {
+    title: "Underwriter review: pay appears to arrive as a check",
+    detail: "Recurring check deposits look like pay. On a bank-statement loan they are listed and not counted until an underwriter accepts them.",
+  },
+  ERR_SEASONAL_NEEDS_12_MONTHS: {
+    title: "Needs a full year of statements",
+    detail: "Pay from this source arrives in some months and not others, and the statements on file are shorter than the seasonal window.",
+  },
 };
 
 /** What the borrower is told, for reason codes whose request is not built from the file's own details. */
@@ -74,7 +98,15 @@ export const BORROWER_MESSAGE: Record<string, string> = {
   REVIEW_LOW_DOCUMENT_CONFIDENCE:
     "One of your documents could not be read clearly enough. Please upload the original PDF downloaded from your bank or employer, or a sharp, flat scan of every page.",
   REVIEW_HANDWRITTEN_DOCUMENT:
-    "One of your documents is handwritten. Please send a typed or printed copy, such as the PDF from your bank or employer.",
+    "One of your documents is handwritten. Please send printed payroll records, a written verification of employment the employer signs, or your W-2s and IRS transcripts. A clearer photo of the same handwritten page will not replace those.",
+  REVIEW_VARIABLE_BASE_SHORT_HISTORY:
+    "Your hours change from paycheck to paycheck, and we do not have a full year of that pay yet. Please send W-2s or a written verification of employment showing this year's pay and last year's.",
+  REVIEW_CHECK_PAID_INCOME:
+    "Some of your deposits look like paychecks. Please send paystubs, W-2s, or a written verification of employment so that pay can be confirmed.",
+  ERR_SEASONAL_NEEDS_12_MONTHS:
+    "Your pay from a seasonal job comes in some months and not others. Please send 12 months of statements so the full year can be measured.",
+  REVIEW_SEASONAL_CONTINUANCE:
+    "You listed seasonal work that is not on the latest tax documents. Please send this year's pay records if the job is continuing, or tell us the job has ended.",
 };
 
 /**
@@ -109,6 +141,12 @@ export const QUEUE_OF: Record<string, Queue> = {
   REVIEW_INCOME_SOURCES_DISAGREE: "Underwriter",
   REVIEW_LOW_DECISION_CONFIDENCE: "Underwriter",
   REVIEW_DTI_NEAR_CAP: "Underwriter",
+  REVIEW_DECLINING_VARIABLE_BASE: "Underwriter",
+  REVIEW_VARIABLE_BASE_SHORT_HISTORY: "Underwriter",
+  REVIEW_DECLINING_SEASONAL_INCOME: "Underwriter",
+  REVIEW_SEASONAL_CONTINUANCE: "Underwriter",
+  REVIEW_CHECK_PAID_INCOME: "Underwriter",
+  ERR_SEASONAL_NEEDS_12_MONTHS: "Processor",
   ERR_LEDGER_MATH_MISMATCH: "Fraud and QC",
   TAMPER_SUSPECTED: "Fraud and QC",
   REVIEW_CONFLICTING_DUPLICATE: "Fraud and QC",

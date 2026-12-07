@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { exactTime, timeAgo } from "@/lib/format";
-import { HUMAN_ACTION, reasonText, STAGE_LABEL, type Stage } from "@/lib/reasons";
+import { HUMAN_ACTION, QUEUES, reasonText, STAGE_LABEL, type Stage } from "@/lib/reasons";
+import type { Queue } from "@/lib/types";
 
 interface LoanRow {
   id: string;
@@ -25,6 +26,10 @@ interface LoanRow {
   evaluated_at: string;
   source: string;
   human_review: { action: string; reviewer: string; reviewed_at: string } | null;
+  queues?: Queue[];
+  confidence?: number | null;
+  confidence_band?: string | null;
+  low_document?: number | null;
 }
 
 interface DemoState {
@@ -67,8 +72,8 @@ function SkeletonRows() {
     <>
       {Array.from({ length: 6 }, (_, i) => (
         <tr key={i} className="skeleton-row" aria-hidden="true">
-          {Array.from({ length: 7 }, (__, j) => (
-            <td key={j}><span className="skeleton" style={{ width: `${[70, 55, 60, 45, 35, 50, 55][j]}%` }} /></td>
+          {Array.from({ length: 8 }, (__, j) => (
+            <td key={j}><span className="skeleton" style={{ width: `${[70, 55, 60, 45, 35, 40, 50, 55][j]}%` }} /></td>
           ))}
         </tr>
       ))}
@@ -84,6 +89,7 @@ export default function PipelinePage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("newest");
+  const [queue, setQueue] = useState<Queue | "all">("all");
   const [now, setNow] = useState(() => Date.now());
 
   // Restore the view from the address bar, so a link such as /?stage=needs_review opens on that tab.
@@ -152,13 +158,13 @@ export default function PipelinePage() {
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     const rows = loans.filter(
-      (l) => (filter === "all" || l.stage === filter) && (!q || `${l.loan_id} ${l.borrowers.join(" ")}`.toLowerCase().includes(q)),
+      (l) => (filter === "all" || l.stage === filter) && (queue === "all" || (l.queues ?? []).includes(queue)) && (!q || `${l.loan_id} ${l.borrowers.join(" ")}`.toLowerCase().includes(q)),
     );
     if (sort === "dti") rows.sort((a, b) => (b.dti ?? -1) - (a.dti ?? -1));
     else if (sort === "open") rows.sort((a, b) => b.open_items - a.open_items || b.evaluated_at.localeCompare(a.evaluated_at));
     else rows.sort((a, b) => b.evaluated_at.localeCompare(a.evaluated_at));
     return rows;
-  }, [loans, filter, query, sort]);
+  }, [loans, filter, query, sort, queue]);
 
   const open = (id: string) => router.push(`/loans/${id}`);
   const demoStep = demo?.running ? Math.min(demo.done + 1, demo.total) : 0;
@@ -217,6 +223,13 @@ export default function PipelinePage() {
             <input type="search" placeholder="Borrower name or loan ID" value={query} onChange={(e) => setQuery(e.target.value)} />
           </label>
           <label className="field-inline">
+            <span>My queue</span>
+            <select value={queue} onChange={(e) => setQueue(e.target.value as Queue | "all")}>
+              <option value="all">All queues</option>
+              {QUEUES.map((name) => <option key={name} value={name}>{name} ({loans.filter((loan) => (loan.queues ?? []).includes(name)).length})</option>)}
+            </select>
+          </label>
+          <label className="field-inline">
             <span>Sort</span>
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               {(Object.keys(SORT_LABEL) as Sort[]).map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}
@@ -233,13 +246,13 @@ export default function PipelinePage() {
           <table className="pipeline">
             <caption className="sr-only">{listTitle}. Press Enter on a row to open the loan.</caption>
             <thead>
-              <tr><th scope="col">Borrower</th><th scope="col">Program</th><th scope="col">Decision</th><th scope="col" style={{ textAlign: "right" }}>Income / mo</th><th scope="col" style={{ textAlign: "right" }}>DTI</th><th scope="col">Open items</th><th scope="col">Decided</th></tr>
+              <tr><th scope="col">Borrower</th><th scope="col">Program</th><th scope="col">Decision</th><th scope="col" style={{ textAlign: "right" }}>Income / mo</th><th scope="col" style={{ textAlign: "right" }}>DTI</th><th scope="col">Confidence</th><th scope="col">Open items</th><th scope="col">Decided</th></tr>
             </thead>
             <tbody>
               {!loaded && <SkeletonRows />}
               {loaded && shown.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="help">
+                  <td colSpan={8} className="help">
                     No loans match{query ? ` "${query}"` : ""}{filter !== "all" ? ` in ${STAGE_LABEL[filter]}` : ""}.{" "}
                     <button type="button" className="linklike" onClick={() => { setQuery(""); setFilter("all"); }}>Show all loans</button>
                   </td>
@@ -278,6 +291,7 @@ export default function PipelinePage() {
                     </td>
                     <td style={{ textAlign: "right" }}>{l.outcome !== "QUALIFIED" && !l.income ? "—" : usd(l.income)}{l.stated_income !== null && l.income !== null && l.stated_income - l.income > 1 && <div className="help">stated {usd(l.stated_income)}</div>}</td>
                     <td style={{ textAlign: "right" }}>{l.dti === null ? "—" : `${l.dti}%`}<div className="help">limit {l.max_dti ?? "—"}%</div></td>
+                    <td>{l.confidence === null || l.confidence === undefined ? "—" : l.confidence}{l.confidence_band ? <div className="help">{l.confidence_band}{l.low_document !== null && l.low_document !== undefined ? ` · doc ${l.low_document}` : ""}</div> : null}{(l.queues ?? []).length > 0 && <div className="help">{(l.queues ?? []).join(", ")}</div>}</td>
                     <td>{l.open_items ? `${l.open_items} to resolve` : "None"}{l.conditions ? <div className="help">{l.conditions} condition{l.conditions === 1 ? "" : "s"}</div> : null}</td>
                     <td className="help"><time dateTime={l.evaluated_at} title={exactTime(l.evaluated_at)}>{timeAgo(l.evaluated_at, now)}</time></td>
                   </tr>

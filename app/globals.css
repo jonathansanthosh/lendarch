@@ -356,6 +356,12 @@ button.linklike { background: none; border: 0; padding: 0; color: var(--ink); te
 .report-sticky.shown { transform: none; visibility: visible; }
 .report-sticky-name { font-family: var(--serif); font-size: 17px; }
 .reader-highlight { position: absolute; outline: 2px solid #b07d00; background: rgba(212, 160, 23, 0.22); pointer-events: none; }
+.reader-highlight.uncertain { outline-style: dashed; }
+button.metric.linklike { font-family: var(--serif); font-size: 28px; letter-spacing: -0.03em; text-align: left; }
+.month-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.month-chip { border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; font-size: 12px; background: #e7f0e4; }
+.month-chip.missing { background: #f6d5d0; }
+.calc-trace { position: fixed; top: 0; right: 0; height: 100vh; width: min(420px, 100vw); overflow: auto; background: #fffaf3; border-left: 1px solid var(--line); padding: 20px; z-index: 40; box-shadow: -8px 0 24px rgba(0,0,0,0.08); }
 .calc-grid { display: grid; gap: 12px; margin-top: 12px; }
 .calc-sheet { background: #f7f1e6; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
 .calc-sheet h3 { font-family: var(--serif); font-weight: 560; font-size: 18px; }

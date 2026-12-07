@@ -2,6 +2,7 @@ import fs from "fs";
 import crypto from "crypto";
 import path from "path";
 import { readDocument, readingTrace, readScanWithVision } from "./document-model";
+import { buildDepositsPanel, buildIncomeComparison, probablePayrollChecks } from "./panels";
 import { BORROWER_MESSAGE, queueOf } from "./reasons";
 import { CalcBook, fromCalc, printed, usdText } from "./calculations";
 import { decisionConfidence, documentConfidence, fieldConfidence, type ReadMethod } from "./confidence";
@@ -37,6 +38,7 @@ import type {
   Applicant,
   AssetLine,
   IncomeComponent,
+  InvestorGuideline,
   LoanPackage,
   Outcome,
   RuntimeSettings,
@@ -84,7 +86,7 @@ interface Gathered {
   halcyonWages: HalcyonWage[];
   scheduleC: { taxYear: number; amount: number; docId?: string; fileRef?: string; place?: FigurePlace }[];
   /** IRS transcript wage lines, for the W-2 vs transcript cross-check (FNMA-XCHK-W2-TRANSCRIPT). */
-  transcripts: { taxYear: number; wages: number; taxpayer: string; joint: boolean; fileRef: string }[];
+  transcripts: { taxYear: number; wages: number; unemployment?: number; taxpayer: string; joint: boolean; fileRef: string }[];
   hasTier1Income: boolean;
   hasTier1Assets: boolean;
   gseFromFeed: boolean;
@@ -323,7 +325,7 @@ interface TakenDocument {
   statements: BankStatement[];
   paystub: Paystub | null;
   w2: W2Form | null;
-  tax: { taxYear: number; amount: number; wages: number | null; taxpayer: string; joint: boolean; place?: FigurePlace } | null;
+  tax: { taxYear: number; amount: number; wages: number | null; unemployment?: number; taxpayer: string; joint: boolean; place?: FigurePlace } | null;
 }
 
 /* ---------- getting documents into the engine: zips, combined PDFs, Word and HEIC ---------- */
@@ -474,7 +476,15 @@ function takeDocintel(result: DocintelResult, docId: string, fileRef: string): T
     reason: "",
     summary: `Accepted a ${taxYear} tax transcript, Schedule C ${scheduleC}${wages !== null && Number.isFinite(wages) ? `, wages ${wages}` : ""}.`,
     ...none,
-    tax: { taxYear, amount: scheduleC, wages: wages !== null && Number.isFinite(wages) ? wages : null, taxpayer: String(fields.taxpayer ?? ""), joint: /joint/i.test(String(fields.filing_status ?? "")), place: transcriptPlace(result) },
+    tax: {
+      taxYear,
+      amount: scheduleC,
+      wages: wages !== null && Number.isFinite(wages) ? wages : null,
+      unemployment: Number.isFinite(Number(fields.unemployment)) ? Number(fields.unemployment) : undefined,
+      taxpayer: String(fields.taxpayer ?? ""),
+      joint: /joint/i.test(String(fields.filing_status ?? "")),
+      place: transcriptPlace(result),
+    },
   };
 }
 
@@ -615,6 +625,16 @@ function borrowerRequests(sheet: UnderwritingWorksheet): string[] {
       add("Part of your income is a type we review by hand. A loan officer will contact you about the documents needed.");
     } else if (/declin|fell from/i.test(item)) {
       add("Your self-employment income shows a downward trend. The lender must review the business cash flow and supporting records before this income can be finalized.");
+    } else if (/looks handwritten/i.test(item)) {
+      add(BORROWER_MESSAGE.REVIEW_HANDWRITTEN_DOCUMENT);
+    } else if (/hours change|hourly history/i.test(item)) {
+      add(BORROWER_MESSAGE.REVIEW_VARIABLE_BASE_SHORT_HISTORY);
+    } else if (/paychecks|arrive as a check/i.test(item)) {
+      add(BORROWER_MESSAGE.REVIEW_CHECK_PAID_INCOME);
+    } else if (/some months and not others/i.test(item)) {
+      add(BORROWER_MESSAGE.ERR_SEASONAL_NEEDS_12_MONTHS);
+    } else if (/between seasons|out of season/i.test(item)) {
+      add(BORROWER_MESSAGE.REVIEW_SEASONAL_CONTINUANCE);
     } else if (/read by a language model/i.test(item)) {
       add(BORROWER_MESSAGE.REVIEW_MODEL_READ_SCAN);
     } else if (/does not match any payroll deposit/i.test(item)) {
@@ -795,7 +815,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     if (taken.tax) {
       gathered.scheduleC.push({ taxYear: taken.tax.taxYear, amount: taken.tax.amount, docId, fileRef, place: taken.tax.place });
       if (taken.tax.wages !== null) {
-        gathered.transcripts.push({ taxYear: taken.tax.taxYear, wages: taken.tax.wages, taxpayer: taken.tax.taxpayer, joint: taken.tax.joint, fileRef });
+        gathered.transcripts.push({ taxYear: taken.tax.taxYear, wages: taken.tax.wages, unemployment: taken.tax.unemployment, taxpayer: taken.tax.taxpayer, joint: taken.tax.joint, fileRef });
       }
     }
   };
@@ -1187,6 +1207,12 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
 
   const components: IncomeComponent[] = [];
   const reviews: { code: string; text: string }[] = [];
+  for (const entry of handwrittenDocs.filter((item) => !item.read)) {
+    reviews.push({
+      code: "REVIEW_HANDWRITTEN_DOCUMENT",
+      text: `${entry.docId} (${entry.fileRef.split(/[\\/]/).pop()}) looks handwritten. Code does not use those figures. Send printed payroll records, a written verification the employer signs, or W-2s and IRS transcripts.`,
+    });
+  }
   for (const scan of modelReadScans) {
     reviews.push({
       code: "REVIEW_MODEL_READ_SCAN",
@@ -1229,7 +1255,10 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     });
   } else if (gathered.paystubs.length) {
     const latest = [...gathered.paystubs].sort((a, b) => a.payDate.localeCompare(b.payDate)).at(-1)!;
-    const baseMonthly = toMonthly(latest.base, latest.frequency, settings);
+    const hourly = resolveHourlyBase(gathered.paystubs, gathered.w2s, latest, rule, settings);
+    if (hourly?.review) reviews.push(hourly.review);
+    if (hourly?.trace) trace.push({ step: "Hourly base pay", detail: hourly.trace });
+    const baseMonthly = hourly?.monthly ?? toMonthly(latest.base, latest.frequency, settings);
     const grossMonthly = toMonthly(latest.gross, latest.frequency, settings);
     const variable = latest.overtime + latest.bonus + (latest.commission ?? 0);
     const factor = monthlyFactor(latest.frequency, settings);
@@ -1445,15 +1474,61 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
       step: "Deposit clustering",
       detail: `Excluded phrases removed internal transfers and person-to-person credits. Qualifying deposits average $${money(monthly, places)} over ${monthCount} months.`,
     });
+    const windowMonths = [...months];
+    const seasonalPayers = clustered.filter((row) => seasonalDepositPattern(row.monthSet, windowMonths));
+    const seasonalMonths = rule.seasonal_statement_months ?? rule.required_bank_statement_months;
+    const applicationSeasonal = borrowers(pkg).some((applicant) => (applicant.other_income ?? []).some((item) => String(item.type).toUpperCase() === "SEASONAL"));
+    if ((seasonalPayers.length > 0 || applicationSeasonal) && monthCount < seasonalMonths) {
+      const who = seasonalPayers[0]?.description ?? "the seasonal employer";
+      sheet.missing_or_illegible_items = [
+        `Pay from ${who} comes in some months and not others. ${seasonalMonths} months of statements are required so the full year can be measured, and ${monthCount} are on file.`,
+      ];
+      trace.push({ step: "Seasonal deposits", detail: sheet.missing_or_illegible_items[0] });
+      return done("INCOMPLETE_REQUEST_DOCS", "ERR_SEASONAL_NEEDS_12_MONTHS");
+    }
   }
 
   const primaryEmployer = gathered.payroll?.employer || gathered.paystubs[0]?.employer || dominantEmployer(gathered.w2s);
   const secondary = groupSecondaryW2s(gathered.w2s, primaryEmployer);
   let seasonalExcluded = false;
+  const appYear = Number((pkg.package_metadata.application_date ?? "").slice(0, 4));
+  const saysSeasonal = borrowers(pkg).some((applicant) => (applicant.other_income ?? []).some((item) => String(item.type).toUpperCase() === "SEASONAL"));
   for (const group of secondary) {
     const years = [...group.years.keys()];
     const averageAnnual = [...group.years.values()].reduce((sum, wages) => sum + wages, 0) / years.length;
-    const monthly = averageAnnual / settings.months_per_year;
+    let monthly = averageAnnual / settings.months_per_year;
+    const latestYear = Math.max(...years);
+    const seasonalStub = gathered.paystubs
+      .filter((stub) => namesMatch(stub.employer, group.employer) || significantOverlap(stub.employer, group.employer))
+      .sort((a, b) => a.payDate.localeCompare(b.payDate))
+      .at(-1);
+    const ytd = seasonalStub?.baseYtd ?? 0;
+    if (years.length >= 2 && ytd > 0 && seasonalStub) {
+      const recent = [...group.years.entries()].sort((a, b) => a[0] - b[0]).slice(-2);
+      const recentSum = recent.reduce((sum, [, wages]) => sum + wages, 0);
+      const elapsed = Math.max(1, Number(seasonalStub.payDate.slice(5, 7)) - 1 + Number(seasonalStub.payDate.slice(8, 10)) / 30);
+      const averageA = recentSum / recent.length / settings.months_per_year;
+      const averageB = (recentSum + ytd) / (recent.length * 12 + elapsed);
+      monthly = Math.min(averageA, averageB);
+      trace.push({
+        step: "Seasonal income",
+        detail: `${group.employer}: two-year average ${usd2(averageA)} a month, or ${usd2(averageB)} with this year's pay included. The lower figure, ${usd2(monthly)}, is used.`,
+      });
+    }
+    const stillThere = !appYear || latestYear >= appYear - 1 || Boolean(seasonalStub);
+    if (!stillThere) {
+      seasonalExcluded = true;
+      const reason = `No pay from ${group.employer} since ${latestYear}. Income from a job that ended is not counted.`;
+      sheet.excluded_income_reason = reason;
+      if (saysSeasonal) {
+        reviews.push({
+          code: "REVIEW_SEASONAL_CONTINUANCE",
+          text: `${group.employer} last appears in ${latestYear}. The application calls it seasonal and it may simply be out of season. An underwriter decides whether it continues.`,
+        });
+      }
+      components.push({ label: `Seasonal wages from ${group.employer}`, monthly_amount: monthly, source: "w2", included: false, reason });
+      continue;
+    }
     if (years.length >= rule.seasonal_income_min_years) {
       components.push({
         label: `Seasonal wages from ${group.employer}`,
@@ -1472,6 +1547,22 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
         source: "w2",
         included: false,
         reason: sheet.excluded_income_reason,
+      });
+    }
+  }
+  if (rule.seasonal_unemployment_allowed) {
+    const benefitYears = gathered.transcripts.filter((row) => (row.unemployment ?? 0) > 0);
+    const seasons = new Set(benefitYears.map((row) => row.taxYear));
+    if (seasons.size >= 2 && secondary.length) {
+      const annual = benefitYears.reduce((sum, row) => sum + (row.unemployment ?? 0), 0) / seasons.size;
+      components.push({
+        label: "Seasonal unemployment compensation",
+        monthly_amount: annual / settings.months_per_year,
+        source: "tax-transcript",
+        included: true,
+        status: "CALCULATED",
+        rule_ref: "Fannie Mae B3-3.4-17 (FNMA-UNEMP-001)",
+        reason: `Unemployment compensation appears in ${[...seasons].sort().join(" and ")} and seasonal work is documented. Two-year average divided by 12.`,
       });
     }
   }
@@ -1678,6 +1769,62 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
   }
   sheet.borrower_monthly_debts = money(debt.total, places);
   const piti = pkg.loan_terms.proposed_monthly_payment_piti.total_piti;
+  const incomeLines = components.filter((component) => component.included && component.calc_id);
+  if (incomeLines.length) {
+    calcs.add({
+      label: "Total qualifying income",
+      value: qualifying,
+      formula: "sum of the income lines that were counted",
+      left: `${usd2(qualifying)} x 1`,
+      inputs: incomeLines.map((component) => fromCalc(calcs.records.find((record) => record.id === component.calc_id)!)),
+      rule_id: null,
+    });
+  }
+  calcs.add({
+    label: "Total monthly debts",
+    value: debt.total,
+    formula: "borrower tradelines plus recurring loan payments on the statements",
+    left: `${usd2(debt.total)} x 1`,
+    inputs: [printed("Monthly debts", debt.total)],
+    rule_id: null,
+  });
+  calcs.add({
+    label: "Verified liquid assets",
+    value: liquid,
+    formula: "sum of counted checking, savings and brokerage balances",
+    left: `${usd2(liquid)} x 1`,
+    inputs: [printed("Counted balances", liquid)],
+    rule_id: null,
+  });
+  calcs.add({
+    label: "Cash to close",
+    value: cashToClose,
+    formula: refinance ? "estimated closing costs" : "price minus loan, plus estimated closing costs",
+    left: `${usd2(cashToClose)} x 1`,
+    inputs: [printed(refinance ? "Estimated closing costs" : "Down payment and closing costs", cashToClose)],
+    rule_id: null,
+  });
+  calcs.add({
+    label: "Cash shortfall",
+    value: Math.max(0, cashToClose - liquid),
+    formula: "max(0, cash to close - verified liquid assets)",
+    left: `max(0, ${usd2(cashToClose)} - ${usd2(liquid)})`,
+    inputs: [printed("Cash to close", cashToClose), printed("Verified liquid assets", liquid)],
+    rule_id: null,
+  });
+  if (qualifying > 0) {
+    calcs.add({
+      label: "Debt-to-income",
+      value: ((debt.total + piti) / qualifying) * 100,
+      formula: "(monthly debts + housing payment) / qualifying income x 100",
+      left: `(${usd2(debt.total)} + ${usd2(piti)}) / ${usd2(qualifying)} x 100`,
+      inputs: [printed("Monthly debts", debt.total), printed("Housing payment", piti), printed("Qualifying income", qualifying)],
+      rule_id: null,
+      unit: "percent",
+      places: settings.dti_decimal_places,
+    });
+  }
+
   const dti = qualifying > 0 ? ((debt.total + piti) / qualifying) * 100 : Number.POSITIVE_INFINITY;
   sheet.dti_percent = Number.isFinite(dti) ? roundHalfUp(dti, settings.dti_decimal_places) : null;
   trace.push({
@@ -1690,7 +1837,8 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
   if (qualifying > 0) {
     for (const statement of gathered.statements) {
       for (const txn of statement.transactions) {
-        if (txn.amount > 0 && largeCut > 0 && txn.amount > largeCut && (txn.treatment === "needs_sourcing" || txn.treatment === "needs_review")) {
+        const minDollars = settings.large_deposit_min_dollars ?? 0;
+        if (txn.amount > 0 && largeCut > 0 && txn.amount > largeCut && txn.amount >= minDollars && (txn.treatment === "needs_sourcing" || txn.treatment === "needs_review")) {
           sheet.conditions!.push(
             `Source the $${money(txn.amount, places).toLocaleString("en-US", { minimumFractionDigits: 2 })} ${txn.category?.replace("_", " ") ?? "deposit"} on ${txn.date} in ${statement.account} (${txn.description}). It is over ${rule.large_deposit_percent_of_income ?? 50}% of monthly qualifying income.`,
           );
@@ -1699,6 +1847,54 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     }
     if (sheet.conditions!.length) trace.push({ step: "Large deposits", detail: sheet.conditions!.join(" ") });
   }
+
+  const checkPatterns = probablePayrollChecks(gathered.statements, rule.check_pay_amount_variation_percent ?? 25);
+  if (altDoc && checkPatterns.length && rule.count_recurring_check_deposits !== true) {
+    const sample = checkPatterns[0];
+    reviews.push({
+      code: "REVIEW_CHECK_PAID_INCOME",
+      text: `${sample.count} deposits of about ${usd2(sample.median)} every ${sample.cadenceDays} days look like pay by check (${sample.description}). On this bank-statement program they are not counted until an underwriter accepts them. Counting them would add about ${usd2(sample.monthly)} a month.`,
+    });
+  } else if (checkPatterns.length && gathered.paystubs.length) {
+    trace.push({
+      step: "Pay by check",
+      detail: `Paid by check. ${checkPatterns[0].count} deposits of about ${usd2(checkPatterns[0].median)} every ${checkPatterns[0].cadenceDays} days are listed with the deposits. Income still comes from the paystub.`,
+    });
+  }
+  const depositMonthly = altDoc ? qualifying : null;
+  const baseLine = components.find((component) => component.included && /base pay/i.test(component.label));
+  const latestStub = [...gathered.paystubs].sort((a, b) => a.payDate.localeCompare(b.payDate)).at(-1);
+  const ytdMonthly = latestStub?.baseYtd && latestStub.payDate
+    ? latestStub.baseYtd / Math.max(1, Number(latestStub.payDate.slice(5, 7)) - 1 + Number(latestStub.payDate.slice(8, 10)) / 30)
+    : null;
+  sheet.income_comparison = buildIncomeComparison({
+    employer: primaryEmployer,
+    qualifyingMonthly: baseLine?.monthly_amount ?? qualifying,
+    tolerancePercent: settings.income_disagreement_tolerance_percent ?? 25,
+    paystub: gathered.payroll ? undefined : latestStub,
+    paystubMonthly: !gathered.payroll && latestStub ? toMonthly(latestStub.base, latestStub.frequency, settings) : undefined,
+    ytdMonthly,
+    w2s: gathered.w2s.filter((form) => !primaryEmployer || namesMatch(form.employer, primaryEmployer) || significantOverlap(form.employer, primaryEmployer)),
+    transcripts: gathered.transcripts,
+    feedMonthly: gathered.payroll?.monthlyBase ?? null,
+    depositMonthly,
+  });
+  if (sheet.income_comparison.some((item) => item.disagrees) && !reviews.some((review) => review.code === "REVIEW_INCOME_SOURCES_DISAGREE")) {
+    const sample = sheet.income_comparison.find((item) => item.disagrees)!;
+    reviews.push({
+      code: "REVIEW_INCOME_SOURCES_DISAGREE",
+      text: `${sample.source} is ${usd2(sample.monthly)} a month and the income used is ${usd2(sample.compared_amount)}. They differ by ${sample.difference_percent}%, past the ${settings.income_disagreement_tolerance_percent ?? 25}% tolerance. A raise, overtime, or pay split across accounts can explain it. An underwriter decides.`,
+    });
+  }
+  const largeCutShown = ((rule.large_deposit_percent_of_income ?? 50) / 100) * qualifying;
+  sheet.deposits = buildDepositsPanel(
+    gathered.statements,
+    gathered.paystubs,
+    settings.paystub_ach_tolerance,
+    Math.max(largeCutShown, settings.large_deposit_min_dollars ?? 0),
+    checkPatterns,
+    droppedOverlap,
+  );
 
   if (selfEmployedMissing.length) {
     sheet.missing_or_illegible_items = selfEmployedMissing;
@@ -2057,6 +2253,68 @@ function dominantEmployer(w2s: W2Form[]): string {
   const totals = new Map<string, number>();
   for (const form of w2s) totals.set(form.employer, (totals.get(form.employer) ?? 0) + form.wages);
   return [...totals.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+}
+
+/** Hours that move more than the guideline percent, with a full year of history, use the average. Otherwise today's paystub formula stands. */
+function resolveHourlyBase(
+  stubs: Paystub[],
+  w2s: W2Form[],
+  latest: Paystub,
+  rule: InvestorGuideline,
+  settings: RuntimeSettings,
+): { monthly: number; trace: string; review?: { code: string; text: string } } | null {
+  const withHours = stubs.filter((stub) => typeof stub.hours === "number" && stub.hours > 0);
+  if (withHours.length < 2 && !(latest.hoursYtd && latest.hours)) return null;
+  const hours = withHours.map((stub) => stub.hours!);
+  const low = Math.min(...(hours.length ? hours : [latest.hours!]));
+  const high = Math.max(...(hours.length ? hours : [latest.hours!]));
+  const swing = high <= 0 ? 0 : (high - low) / high;
+  const limit = (rule.fixed_hours_variation_percent ?? 10) / 100;
+  const sameEmployer = w2s.filter((form) => namesMatch(form.employer, latest.employer) || significantOverlap(form.employer, latest.employer));
+  const elapsed = Math.max(1, Number(latest.payDate.slice(5, 7)) - 1 + Number(latest.payDate.slice(8, 10)) / 30);
+  const ytdPace = latest.baseYtd ? latest.baseYtd / elapsed : null;
+  const current = toMonthly(latest.base, latest.frequency, settings);
+  const ytdGap = ytdPace && current > 0 ? Math.abs(ytdPace - current) / current : 0;
+  if (swing <= limit && ytdGap <= limit) return null;
+  const historyMonths = elapsed + sameEmployer.length * 12;
+  const needed = rule.variable_income_min_months ?? 12;
+  if (historyMonths < needed) {
+    return {
+      monthly: current,
+      trace: `Hours run from ${low} to ${high}, and only ${historyMonths.toFixed(1)} months of history are on file. The current paystub formula is kept so a short history is not treated as zero.`,
+      review: {
+        code: "REVIEW_VARIABLE_BASE_SHORT_HISTORY",
+        text: `Base pay from ${latest.employer} varies with the hours (${low} to ${high} per period) and the history is under ${needed} months. An underwriter may accept a prior job in the same line of work. The current paystub figure is still the one on the worksheet.`,
+      },
+    };
+  }
+  const prior = sameEmployer.reduce((sum, form) => sum + (form.medicareWages ?? form.wages), 0);
+  const average = ((latest.baseYtd ?? 0) + prior) / historyMonths;
+  const lastYear = [...sameEmployer].sort((a, b) => b.taxYear - a.taxYear)[0];
+  const lastPace = lastYear ? (lastYear.medicareWages ?? lastYear.wages) / 12 : null;
+  const declining = ytdPace !== null && lastPace !== null && ytdPace < lastPace;
+  return {
+    monthly: declining && ytdPace !== null ? ytdPace : average,
+    trace: `Hourly, hours vary from ${low} to ${high}. Average of year-to-date and prior-year wages is ${usd2(average)} a month.${declining ? " This year is lower, so that pace is used." : " The trend is not lower, so the average is used."}`,
+    ...(declining
+      ? {
+          review: {
+            code: "REVIEW_DECLINING_VARIABLE_BASE",
+            text: `Hourly pay at ${latest.employer} is running below last year. The lower figure, ${usd2(ytdPace ?? average)} a month, is on the worksheet for an underwriter to confirm.`,
+          },
+        }
+      : {}),
+  };
+}
+
+function seasonalDepositPattern(months: Set<string>, windowMonths: string[]): boolean {
+  if (months.size < 2) return false;
+  const sorted = [...months].sort();
+  let consecutive = false;
+  for (let index = 1; index < sorted.length; index += 1) {
+    if (monthDistance(sorted[index - 1], sorted[index]) === 1) consecutive = true;
+  }
+  return consecutive && windowMonths.some((month) => !months.has(month));
 }
 
 function groupSecondaryW2s(w2s: W2Form[], primaryEmployer: string) {

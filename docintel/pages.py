@@ -7,7 +7,8 @@ Two very different inputs end up in the same shape:
    is 1.0 because nothing is guessed.
 2. Scanned PDF or phone photo. There is only a picture. We clean the picture
    with OpenCV, then Tesseract OCR reads it and returns each word, its box and
-   a 0-100 confidence.
+   a 0-100 confidence. A Tesseract already on PATH is used. Otherwise the
+   Tesseract build installed by npm in this project reads the page.
 
 Everything downstream works on `Word` objects and never needs to know which
 path produced them. Coordinates are always PDF points (1/72 inch), so a rule
@@ -166,42 +167,125 @@ def _enhance(gray: np.ndarray) -> np.ndarray:
     return cv2.fastNlMeansDenoising(clahe.apply(stretched), None, h=5, templateWindowSize=7, searchWindowSize=21)
 
 
-def _ocr_image(img, page_no: int, scale_to_points: float, enhance: bool = False) -> tuple[list[Word], float]:
-    import cv2
-    import pytesseract
-
+def _prepare_for_ocr(img, enhance: bool) -> tuple[np.ndarray, float]:
     gray = np.array(img.convert("L"))
     clean, angle = _clean_for_ocr(gray)
     if enhance:
         clean = _enhance(clean)
+    return clean, angle
+
+
+def _system_tesseract() -> str | None:
+    """The Tesseract program, when this computer already has it on PATH."""
+    import shutil
+
+    return shutil.which("tesseract")
+
+
+def _rows_from_pytesseract(clean: np.ndarray) -> list[dict]:
+    import pytesseract
+
     data = pytesseract.image_to_data(
         clean, config=f"--psm {os.environ.get('DOCINTEL_PSM', '4')} -c preserve_interword_spaces=1", output_type=pytesseract.Output.DICT
     )
-    words: list[Word] = []
+    rows = []
     for i, text in enumerate(data["text"]):
-        text = (text or "").strip()
-        conf = float(data["conf"][i])
+        rows.append(
+            {
+                "text": text or "",
+                "conf": float(data["conf"][i]),
+                "left": int(data["left"][i]),
+                "top": int(data["top"][i]),
+                "width": int(data["width"][i]),
+                "height": int(data["height"][i]),
+            }
+        )
+    return rows
+
+
+def _rows_from_project(cleans: list[np.ndarray]) -> list[list[dict]]:
+    """Read every page with the Tesseract build that npm installs into this project.
+
+    One Node process handles the whole file, so the WebAssembly engine loads once.
+    The language file is @tesseract.js-data/eng, which is the same traineddata the
+    engine would otherwise download. It works on Windows, Mac, and Linux.
+    """
+    import json
+    import shutil
+    import subprocess
+    import tempfile
+
+    from PIL import Image
+
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    script = os.path.join(root, "scripts", "ocr-batch.mjs")
+    node = shutil.which("node")
+    if not node or not os.path.isfile(script):
+        raise RuntimeError("Scans are read by the Tesseract build in this project. Node has to be on PATH, and `npm install` has to have been run in the project folder.")
+    tmp = tempfile.mkdtemp(prefix="lendarch-ocr-")
+    try:
+        paths = []
+        for i, clean in enumerate(cleans):
+            dest = os.path.join(tmp, f"{i}.png")
+            Image.fromarray(clean).save(dest)
+            paths.append(dest)
+        manifest = os.path.join(tmp, "pages.json")
+        out_path = os.path.join(tmp, "words.json")
+        with open(manifest, "w", encoding="utf-8") as handle:
+            json.dump(paths, handle)
+        proc = subprocess.run(
+            [node, script, manifest, out_path],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=900,
+        )
+        if proc.returncode != 0 or not os.path.isfile(out_path):
+            detail = (proc.stderr or proc.stdout or "the bundled reader returned no message").strip()
+            raise RuntimeError(detail[-800:])
+        with open(out_path, encoding="utf-8") as handle:
+            return json.load(handle)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _recognize(cleans: list[np.ndarray]) -> list[list[dict]]:
+    if _system_tesseract():
+        return [_rows_from_pytesseract(clean) for clean in cleans]
+    return _rows_from_project(cleans)
+
+
+def _words_from_rows(rows: list[dict], page_no: int, scale_to_points: float) -> list[Word]:
+    words: list[Word] = []
+    for row in rows:
+        text = (row.get("text") or "").strip()
+        conf = float(row.get("conf", -1))
         if not text or conf < 0:
             continue
-        x, y, w, h = data["left"][i], data["top"][i], data["width"][i], data["height"][i]
+        x, y, w, h = float(row["left"]), float(row["top"]), float(row["width"]), float(row["height"])
         s = scale_to_points
         words.append(Word(text, x * s, (x + w) * s, y * s, (y + h) * s, page_no, conf / 100.0, h * s))
-    _ = cv2  # keep import explicit for readers
-    return words, angle
+    return words
 
 
 def _ocr_pdf_pages(path: str, dpi: int = OCR_DPI, enhance: bool = False) -> list[Page]:
     import pypdfium2 as pdfium
 
     pdf = pdfium.PdfDocument(path)
-    pages: list[Page] = []
+    prepared: list[np.ndarray] = []
+    meta: list[tuple] = []
     for i in range(len(pdf)):
         pg = pdf[i]
         width, height = pg.get_size()
         scale = dpi / 72
         img = pg.render(scale=scale).to_pil()
-        words, angle = _ocr_image(img, i + 1, 1 / scale, enhance)
-        pages.append(Page(i + 1, width, height, words, "ocr", dpi, angle, img.size))
+        clean, angle = _prepare_for_ocr(img, enhance)
+        prepared.append(clean)
+        meta.append((i + 1, width, height, 1 / scale, angle, img.size))
+    recognized = _recognize(prepared)
+    pages: list[Page] = []
+    for rows, (page_no, width, height, scale_to_points, angle, pixel_size) in zip(recognized, meta):
+        pages.append(Page(page_no, width, height, _words_from_rows(rows, page_no, scale_to_points), "ocr", dpi, angle, pixel_size))
     return pages
 
 
@@ -217,7 +301,9 @@ def _image_pages(path: str, enhance: bool = False) -> list[Page]:
     if w < target:  # upscale small photos so Tesseract sees bigger glyphs
         up = target / w
         img = img.resize((int(w * up), int(h * up)))
-    words, angle = _ocr_image(img, 1, points_per_px / up, enhance)
+    clean, angle = _prepare_for_ocr(img, enhance)
+    rows = _recognize([clean])[0]
+    words = _words_from_rows(rows, 1, points_per_px / up)
     page = Page(1, 612, h * points_per_px, words, "ocr", None, angle, (w, h))
     return [page]
 

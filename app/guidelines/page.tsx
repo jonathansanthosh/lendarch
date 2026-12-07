@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { InvestorGuideline } from "@/lib/types";
 
-interface Field { key: keyof InvestorGuideline; label: string; help: string; kind: "string" | "number"; }
+interface Field { key: keyof InvestorGuideline; label: string; help: string; kind: "string" | "number" | "boolean"; }
 
 const blank = (): InvestorGuideline => ({
   investor_name: "",
@@ -90,11 +90,19 @@ export default function GuidelinesPage() {
               <label className="field" key={field.key}>
                 <strong>{field.label}</strong>
                 <span>{field.help}</span>
-                <input
-                  type={field.kind === "number" ? "number" : "text"}
-                  value={String(draft[field.key] ?? "")}
-                  onChange={(event) => setDraft({ ...draft, [field.key]: field.kind === "number" ? Number(event.target.value) : event.target.value })}
-                />
+                {field.kind === "boolean" ? (
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft[field.key])}
+                    onChange={(event) => setDraft({ ...draft, [field.key]: event.target.checked })}
+                  />
+                ) : (
+                  <input
+                    type={field.kind === "number" ? "number" : "text"}
+                    value={String(draft[field.key] ?? "")}
+                    onChange={(event) => setDraft({ ...draft, [field.key]: field.kind === "number" ? Number(event.target.value) : event.target.value })}
+                  />
+                )}
               </label>
             ))}
             <div className="row">

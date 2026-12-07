@@ -157,6 +157,15 @@ def parse_paystub(lines: list[Line]) -> dict:
             if ytd is not None:
                 fields[f"{name}_ytd"] = ytd
     put("net", _find(lines, r"net\s+pay"))
+    hours = re.search(r"(\d+(?:\.\d+)?)\s*(?:hrs|hours)\b", text, re.I)
+    rate = re.search(r"(?:rate|@)\s*\$?(\d+\.\d{2})", text, re.I)
+    hours_ytd = re.search(r"hours?\s+ytd\s*:?\s*(\d+(?:\.\d+)?)", text, re.I)
+    if hours:
+        fields["hours"] = Decimal(hours.group(1))
+    if rate:
+        fields["rate"] = Decimal(rate.group(1))
+    if hours_ytd:
+        fields["hours_ytd"] = Decimal(hours_ytd.group(1))
     ein = re.search(r"\b(\d{2}-\d{7})\b", text)
     fields["ein"] = ein[1] if ein else ""
     fields["one_time"] = bool(re.search(r"one[- ]time|discretionary|spot bonus|sign[- ]on", text, re.I))
@@ -192,6 +201,9 @@ def parse_w2(lines: list[Line]) -> dict:
         if mm:
             variable[kind] = Decimal(mm[1].replace(",", ""))
     fields["variable"] = variable
+    med = _below(lines, r"5\s+medicare", True) or _find(lines, r"medicare\s+wages")
+    if med:
+        fields["medicare_wages"], prov["medicare_wages"] = med
     return {"fields": fields, "provenance": prov}
 
 
@@ -201,7 +213,7 @@ def parse_transcript(lines: list[Line]) -> dict:
     prov: dict = {}
     year = re.search(r"tax\s+period\s+ending:?\s*[A-Za-z.]*\s*\d{1,2},?\s*(\d{4})", text, re.I) or re.search(r"tax\s+year:?\s*(\d{4})", text, re.I)
     fields["tax_year"] = int(year[1]) if year else None
-    for name, rx in (("wages", r"wages,\s*salaries"), ("schedule_c", r"schedule\s*c"), ("agi", r"adjusted\s+gross\s+income"),
+    for name, rx in (("wages", r"wages,\s*salaries"), ("unemployment", r"unemployment\s+compensation"), ("schedule_c", r"schedule\s*c"), ("agi", r"adjusted\s+gross\s+income"),
                      ("total_income", r"total\s+income"), ("taxable_income", r"taxable\s+income")):
         hit = _find(lines, rx)
         if hit:

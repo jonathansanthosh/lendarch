@@ -75,7 +75,7 @@ Pay frequency conversions (FNMA-FIX-001 formulas, all six), paystub within 30 da
 | Pay raises and pending lower pay (B3-3.2-02) | Needs employer-confirmed raise terms. A raise not yet in YTD is caught by the YTD check and goes to review. |
 | Temporary leave income (B3-3.3-09) | Needs leave dates and reserves; outside MVP. |
 | Non-recurring event exclusion | Section 12 says this is human judgment. |
-| Seasonal average including YTD over 36 months | The rulebook marks the denominator unconfirmed (section 11, item 4). The engine keeps the two-year W-2 average. |
+| Seasonal average including YTD over 36 months | When a current paystub for that employer shows year-to-date pay, the engine uses the lower of the two-year average and the average that includes this year. Without that paystub it keeps the two-year W-2 average, which is what TC06 publishes. |
 | Ownership 25% test and personally obligated business debt | Packages carry no ownership percentage or business debt. |
 
 ## Where this rulebook and the sponsor's tests disagree

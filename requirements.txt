@@ -1,9 +1,10 @@
 # docintel: free, open-source only. Install with: pip install -r requirements.txt
-# System package also needed for scans and photos: Tesseract OCR 5.x
-#   macOS: brew install tesseract   Ubuntu: sudo apt install tesseract-ocr   Windows: UB Mannheim installer
+# Scans are read by the Tesseract build that `npm install` puts in this project
+# (tesseract.js, Apache-2.0, plus the English traineddata). It runs on Windows, Mac, and Linux.
+# When this computer already has the Tesseract program on PATH, that copy is used instead.
 pdfplumber>=0.11      # MIT: text-layer PDFs (words + positions)
 pypdfium2>=4.30       # Apache-2.0/BSD: render PDF pages to images for OCR and the page viewer
-pytesseract>=0.3.13   # Apache-2.0: Python wrapper for Tesseract OCR
+pytesseract>=0.3.13   # Apache-2.0: Python wrapper, used when the Tesseract program is on PATH
 opencv-python-headless>=4.9  # Apache-2.0: deskew and image cleanup
 numpy>=1.26           # BSD
 Pillow>=10            # MIT-CMU

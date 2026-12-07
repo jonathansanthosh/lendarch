@@ -672,6 +672,16 @@ compresses well and can score low on detail, which holds it for a person rather 
 New commands: `python -m docintel split FILE` (only the page groups), `python -m docintel unzip ZIP OUTDIR`,
 `python -m docintel to-jpeg FILE`, and `extract FILE --pages 3-5` (one kept document of a combined PDF).
 
+## 14. Seasonal, hourly and check-paid income
+
+These three used to be treated like a steady salary. The published cases do not print hours, a current seasonal year-to-date, or a check cadence, so their answers stay the same. The new paths run when that evidence is actually on the page.
+
+Sam, seasonal. A warehouse job is the base. A water park paid $6,000 in 2024 and $8,000 in 2025. The two-year average is $7,000 a year, $583.33 a month, and that is what is counted. A 2026 year-to-date of $2,000 by October is the lower of $583.33 and ($6,000 + $8,000 + $2,000) / (24 + months elapsed), so $470.59. No 2025 W-2 means the job is not counted. Bank statements that only cover May to October, on a product whose seasonal window is 12 months, ask for the rest of the year. The shipped bank-statement product keeps a 6-month window, because requiring 12 would turn a finished 6-month decision into a document request. A landscaper paid April to October who sends only May to October cannot be seen as seasonal from those months alone. Marking the application SEASONAL, and setting the seasonal window to 12, is what catches that file.
+
+Maria, hourly. $20 an hour, 55 to 80 hours, latest stub 80 hours. The old formula uses that one stub: $3,466.67 a month. With year-to-date $30,333 over 10 months and a 2025 box 5 of $35,000, the average is $2,969.68. Last year was $2,916.67 a month and this year is $3,033.30, so the trend is up and the average is used. One stub with no hours still uses the old formula.
+
+The same Maria paid by check. Four mobile deposits of about $1,400 every 14 days confirm the paystub on a standard loan. On a bank-statement loan those deposits are listed and sent to an underwriter. They are not added unless Guidelines turns on "Count recurring check deposits." Cash deposits are never income.
+
 ## 11. Glossary
 
 - **Tier 1 / Tier 2:** data pulled straight from a provider (JSON) vs files the borrower uploaded.

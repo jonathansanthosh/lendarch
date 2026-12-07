@@ -344,7 +344,7 @@ export const GUIDELINE_FIELDS: {
   key: keyof import("./types").InvestorGuideline;
   label: string;
   help: string;
-  kind: "string" | "number";
+  kind: "string" | "number" | "boolean";
 }[] = [
   {
     key: "investor_name",
@@ -405,6 +405,36 @@ export const GUIDELINE_FIELDS: {
     label: "Oldest statement allowed (days)",
     help: "A statement whose period ended more than this many days before the application date is not used. 0 or empty turns this off. Set it from the investor's document age rule.",
     kind: "number",
+  },
+  {
+    key: "fixed_hours_variation_percent",
+    label: "Fixed hours variation (%)",
+    help: "Fannie Mae B3-3.3-01. Hourly pay whose hours stay within this percent is fixed base pay. A wider swing is variable and needs 12 months of history.",
+    kind: "number",
+  },
+  {
+    key: "seasonal_unemployment_allowed",
+    label: "Count seasonal unemployment",
+    help: "Fannie Mae B3-3.4-17 and Freddie Mac 5303.3 (unconfirmed). Count unemployment only when two years of tax transcripts tie it to seasonal work. Off for the Non-QM program. Lender program rule when changed.",
+    kind: "boolean",
+  },
+  {
+    key: "seasonal_statement_months",
+    label: "Seasonal statement months",
+    help: "Lender program rule, not an agency rule. A deposit pattern that skips months needs this many statements. Shipped products match their normal statement window. Set the bank-statement program to 12 to measure a full seasonal year.",
+    kind: "number",
+  },
+  {
+    key: "check_pay_amount_variation_percent",
+    label: "Check-pay amount variation (%)",
+    help: "Lender program rule. Recurring check or mobile deposits within this percent of their median, at least four times across two months, are listed as probable pay. A single check is never pay.",
+    kind: "number",
+  },
+  {
+    key: "count_recurring_check_deposits",
+    label: "Count recurring check deposits",
+    help: "Lender program rule, not an agency rule. Off: an underwriter decides whether check deposits are income on a bank-statement loan. On: the engine may count them when the employer is named.",
+    kind: "boolean",
   },
   {
     key: "gse_relief_program",

@@ -71,6 +71,7 @@ export default function ReaderPage() {
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState("");
   const wanted = useRef<{ page?: number; box?: number[] | null; find?: string | null } | null>(null);
+  const [uncertain, setUncertain] = useState(false);
 
   useEffect(() => {
     fetch("/api/reader").then((r) => r.json()).then((body) => setFiles(body.files ?? []));
@@ -78,6 +79,7 @@ export default function ReaderPage() {
     const target = params.get("file");
     if (target) {
       wanted.current = { page: Number(params.get("page")) || undefined, box: parseBox(params.get("box")), find: params.get("find") };
+      setUncertain(params.get("uncertain") === "1");
       void read(target);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -229,7 +231,7 @@ export default function ReaderPage() {
               <img src={`/api/reader/page?file=${encodeURIComponent(file)}&page=${page}`} alt={`Page ${page} of ${file.split("/").pop()}`} style={{ width: "100%", display: "block", border: "1px solid var(--line)" }} />
               {focus && focus.page === page && pageInfo && (
                 <div
-                  className="reader-highlight"
+                  className={`reader-highlight${uncertain ? " uncertain" : ""}`}
                   style={{
                     left: `${(focus.box[0] / pageInfo.width) * 100}%`,
                     top: `${(focus.box[1] / pageInfo.height) * 100}%`,

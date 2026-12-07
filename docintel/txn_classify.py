@@ -22,6 +22,7 @@ import re
 # category -> how underwriting may treat it
 TREATMENT = {
     "payroll": "income_candidate",
+    "unemployment": "needs_review",
     "merchant_settlement": "business_revenue",
     "mobile_deposit": "needs_sourcing",
     "cash_deposit": "needs_sourcing",
@@ -57,6 +58,7 @@ RULES = [
     ("payroll_tax", "debit", r"PAYROLL\s+SVC.*TAX|TAX\s+IMPOUND"),
     ("payroll_out", "debit", r"PAYROLL\s+SVC.*NET\s+PAY|PAYROLL\s+SVC"),
     ("tax_refund", "credit", r"IRS\s+TREAS|TAX\s+REF|STATE\s+TAX\s+REFUND"),
+    ("unemployment", "credit", r"\bUNEMPLOY(?:MENT)?\b|\bUI\s+BENEFIT\b|WORKFORCE"),
     ("payroll", "credit", r"PAYROLL|DIRECT\s+DEP|DIR\s+DEP|SALARY|ACH\s+DEPOSIT\s*-|\bPPD\b.*CREDIT|NEFT\s+CREDIT"),
     ("merchant_settlement", "credit", r"CARD\s+SETTLEMENT|MERCHANT\s+(DEP|SETTLE)|STRIPE|SQUARE\s+INC|SHOPIFY"),
     ("mobile_deposit", "credit", r"MOBILE\s+(CHECK\s+)?DEPOSIT|REMOTE\s+DEPOSIT"),

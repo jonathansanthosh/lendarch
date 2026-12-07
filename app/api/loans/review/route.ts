@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { listRecords, readRecord, writeRecord } from "@/lib/store";
-import type { HumanReview, UnderwritingWorksheet } from "@/lib/types";
+import { QUEUES } from "@/lib/reasons";
+import type { HumanReview, Queue, UnderwritingWorksheet } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
     note: body.note.trim(),
     reviewed_at: new Date().toISOString(),
     items_reviewed: ws.review_items ?? [],
+    ...(QUEUES.includes(body.role as Queue) ? { role: body.role as Queue } : {}),
+    ...(Array.isArray(body.items_cleared) ? { items_cleared: body.items_cleared.filter((id) => typeof id === "string") } : {}),
   };
   writeRecord("reviews", review.review_id, review);
   return NextResponse.json({ review });

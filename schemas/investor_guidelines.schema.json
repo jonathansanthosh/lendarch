@@ -34,7 +34,12 @@
         "self_employed_min_years": { "type": "integer", "minimum": 0 },
         "large_deposit_percent_of_income": { "type": "number", "minimum": 0 },
         "ytd_consistency_tolerance_percent": { "type": "number", "minimum": 0 },
-        "max_statement_age_days": { "type": "integer", "minimum": 0 }
+        "max_statement_age_days": { "type": "integer", "minimum": 0 },
+        "fixed_hours_variation_percent": { "type": "number", "minimum": 0 },
+        "seasonal_unemployment_allowed": { "type": "boolean" },
+        "seasonal_statement_months": { "type": "integer", "minimum": 0 },
+        "check_pay_amount_variation_percent": { "type": "number", "minimum": 0 },
+        "count_recurring_check_deposits": { "type": "boolean" }
       }
     }
   }

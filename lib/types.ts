@@ -72,6 +72,16 @@ export interface InvestorGuideline {
   ytd_consistency_tolerance_percent?: number;
   /** A statement whose period ended more than this many days before the application is not used. 0 or absent = off. */
   max_statement_age_days?: number;
+  /** Hours may vary by this percent and still count as fixed base pay. Fannie Mae B3-3.3-01. Default 10. */
+  fixed_hours_variation_percent?: number;
+  /** Unemployment tied to seasonal work may be counted. Agency programs yes, Non-QM no, unless set. */
+  seasonal_unemployment_allowed?: boolean;
+  /** Months of statements a seasonal deposit pattern needs. Lender program rule. Absent means the product's statement window. */
+  seasonal_statement_months?: number;
+  /** Recurring check deposits may differ from their median by this percent. Default 25. */
+  check_pay_amount_variation_percent?: number;
+  /** When true, a bank-statement program may count probable payroll checks. Default false: an underwriter decides. */
+  count_recurring_check_deposits?: boolean;
 }
 
 export type GuidelineBook = Record<string, InvestorGuideline>;
@@ -122,6 +132,8 @@ export interface Applicant {
   on_property_title?: boolean;
   pos_stated_monthly_income?: number;
   pos_stated_liquid_assets?: number;
+  /** Optional. SEASONAL or SECOND_JOB, when the application says so. */
+  other_income?: { type?: string; description?: string }[];
 }
 
 export interface Tradeline {

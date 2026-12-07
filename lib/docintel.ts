@@ -366,6 +366,9 @@ export function toPaystub(result: DocintelResult, docId: string, fileRef: string
     commissionYtd: Number.isFinite(num(f.commission_ytd)) ? num(f.commission_ytd) : undefined,
     grossYtd: Number.isFinite(num(f.gross_ytd)) ? num(f.gross_ytd) : undefined,
     period: Array.isArray(f.period) && f.period.length === 2 ? [String(f.period[0]), String(f.period[1])] : undefined,
+    hours: Number.isFinite(num(f.hours)) && num(f.hours) > 0 ? num(f.hours) : undefined,
+    rate: Number.isFinite(num(f.rate)) && num(f.rate) > 0 ? num(f.rate) : undefined,
+    hoursYtd: Number.isFinite(num(f.hours_ytd)) && num(f.hours_ytd) > 0 ? num(f.hours_ytd) : undefined,
     places: placesOf(result.paystub?.provenance, result),
   };
 }
@@ -385,6 +388,7 @@ export function toW2(result: DocintelResult, docId: string, fileRef: string): W2
     variable: Object.fromEntries(
       Object.entries((f.variable as unknown as Record<string, string>) ?? {}).map(([k, v]) => [k, Number(v)]),
     ),
+    medicareWages: Number.isFinite(num(f.medicare_wages)) && num(f.medicare_wages) > 0 ? num(f.medicare_wages) : undefined,
     places: placesOf(result.w2?.provenance, result),
   };
 }

@@ -275,7 +275,8 @@ export function CalcSheets({ worksheet }: { worksheet: UnderwritingWorksheet }) 
     />
   ));
 
-  if (worksheet.dti_percent !== null && worksheet.gross_monthly_qualifying_income && worksheet.borrower_monthly_debts !== null && worksheet.proposed_piti !== null) {
+  const titled = new Set(calcs.map((calc) => calc.label.toLowerCase()));
+  if (!titled.has("debt-to-income") && worksheet.dti_percent !== null && worksheet.gross_monthly_qualifying_income && worksheet.borrower_monthly_debts !== null && worksheet.proposed_piti !== null) {
     const debts = worksheet.borrower_monthly_debts;
     const housing = worksheet.proposed_piti;
     const income = worksheet.gross_monthly_qualifying_income;

@@ -48,6 +48,14 @@ export function GET(request: Request) {
       decision: ws.decision ?? null,
       human_review: reviews.get(ws.worksheet_id) ?? null,
       open_items: (ws.borrower_requests ?? []).length + (ws.review_items ?? []).length,
+      queues: ws.queues ?? [],
+      confidence: ws.decision_confidence?.score ?? null,
+      confidence_band: ws.decision_confidence?.band ?? null,
+      low_document: (ws.evidence ?? []).reduce<number | null>((lowest, item) => {
+        const score = item.confidence?.score;
+        if (score === undefined) return lowest;
+        return lowest === null ? score : Math.min(lowest, score);
+      }, null),
       conditions: (ws.conditions ?? []).length,
       evaluated_at: ws.evaluated_at,
       source: ws.source,

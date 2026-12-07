@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { exactTime, timeAgo } from "@/lib/format";
 import { CalcSheets } from "@/components/CalcSheets";
+import { CalcTrace, ConfidenceCard, DepositsPanel, IncomeComparison, MonthStrip, PrintAppendix } from "@/components/ReportPanels";
 import { evidenceFind, incomeFind, isDocumentFile, readerHref } from "@/lib/locate";
-import { HUMAN_ACTION, reasonText, stageOf, STAGE_LABEL, type Stage } from "@/lib/reasons";
+import { HUMAN_ACTION, QUEUES, reasonText, stageOf, STAGE_LABEL, type Stage } from "@/lib/reasons";
+import type { Queue } from "@/lib/types";
 import type { HumanReview, UnderwritingWorksheet } from "@/lib/types";
 import type { Explanation } from "@/lib/llm/explain";
 import type { Answer } from "@/lib/llm/ask";
@@ -283,7 +285,10 @@ function ReviewPanel({ ws }: { ws: UnderwritingWorksheet }) {
   const [reviewer, setReviewer] = useState("");
   const [action, setAction] = useState<HumanReview["action"]>("APPROVE");
   const [note, setNote] = useState("");
+  const [role, setRole] = useState<Queue>("Underwriter");
   const [error, setError] = useState("");
+  const owned = (ws.work_items ?? []).filter((item) => item.queue === role);
+  const shownItems = owned.length ? owned.map((item) => item.text) : items;
   const load = useCallback(() => {
     fetch(`/api/loans/review?worksheet=${ws.worksheet_id}`).then((r) => r.json()).then((b) => setReviews(b.reviews ?? []));
   }, [ws.worksheet_id]);
@@ -294,7 +299,7 @@ function ReviewPanel({ ws }: { ws: UnderwritingWorksheet }) {
     const res = await fetch("/api/loans/review", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ worksheet_id: ws.worksheet_id, reviewer, action, note }),
+      body: JSON.stringify({ worksheet_id: ws.worksheet_id, reviewer, action, note, role, items_cleared: owned.map((item) => item.id) }),
     });
     const body = await res.json();
     if (!res.ok) return setError(body.error);
@@ -307,26 +312,32 @@ function ReviewPanel({ ws }: { ws: UnderwritingWorksheet }) {
       <p className="help">
         Your decision is recorded beside the system&apos;s result, with your name, your reason and the time. It never changes the calculation.
       </p>
-      {items.length > 0 && (
+      <label className="field" style={{ marginTop: 8 }}>
+        <span>Your queue</span>
+        <select value={role} onChange={(e) => { setRole(e.target.value as Queue); setIndex(0); }}>
+          {QUEUES.map((name) => <option key={name} value={name}>{name}</option>)}
+        </select>
+      </label>
+      <p className="help">{owned.length ? `${owned.length} open item${owned.length === 1 ? "" : "s"} on this queue.` : "No open item is stamped for this queue. The review list below is the whole file."}</p>
+      {shownItems.length > 0 && (
         <div className="review-step">
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <strong aria-live="polite">Item {index + 1} of {items.length}</strong>
-            {items.length > 1 && (
+            <strong aria-live="polite">Item {Math.min(index, shownItems.length - 1) + 1} of {shownItems.length}</strong>
+            {shownItems.length > 1 && (
               <div className="row no-print">
                 <button type="button" className="secondary small" disabled={index === 0} onClick={() => setIndex(index - 1)}>Previous</button>
-                <button type="button" className="secondary small" disabled={index === items.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
+                <button type="button" className="secondary small" disabled={index >= shownItems.length - 1} onClick={() => setIndex(index + 1)}>Next</button>
               </div>
             )}
           </div>
-          <p style={{ margin: "8px 0 0" }}>{items[index]}</p>
-          {/* Print shows every item, not just the current one. */}
-          <ol className="list print-only">{items.map((r) => <li key={r}>{r}</li>)}</ol>
+          <p style={{ margin: "8px 0 0" }}>{shownItems[Math.min(index, shownItems.length - 1)]}</p>
+          <ol className="list print-only">{shownItems.map((r) => <li key={r}>{r}</li>)}</ol>
         </div>
       )}
       {reviews.map((r) => (
         <div key={r.review_id} className="review-entry">
           <span className={`badge ${HUMAN_ACTION[r.action].cls}`}>{HUMAN_ACTION[r.action].label}</span>{" "}
-          <strong>{r.reviewer}</strong> · <time dateTime={r.reviewed_at} title={exactTime(r.reviewed_at)}>{exactTime(r.reviewed_at)}</time>
+          <strong>{r.reviewer}</strong>{r.role ? ` · ${r.role}` : ""} · <time dateTime={r.reviewed_at} title={exactTime(r.reviewed_at)}>{exactTime(r.reviewed_at)}</time>
           <div>{r.note}</div>
         </div>
       ))}
@@ -452,7 +463,14 @@ function StickyHeader({ names, stage, dti, limit, show }: { names: string; stage
 
 /* ---------- the report ---------- */
 
+function openCalc(ws: UnderwritingWorksheet, setTraceId: (id: string) => void, label: RegExp) {
+  const found = (ws.calculations ?? []).find((record) => label.test(record.label));
+  if (found) setTraceId(found.id);
+}
+
 export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorksheet }) {
+  const [traceId, setTraceId] = useState<string | null>(null);
+  const traced = (ws.calculations ?? []).find((record) => record.id === traceId) ?? null;
   const stage = stageOf(ws);
   const reason = reasonText(ws.reason_code);
   const names = (ws.borrower_names ?? []).join(" & ") || ws.loan_id;
@@ -520,7 +538,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
       <div className="grid cols-3 metrics" style={{ marginTop: 16 }}>
         <div className="card">
           <div className="label">Qualifying monthly income</div>
-          <div className="metric">{usd(income)}</div>
+          <button type="button" className="metric linklike" onClick={() => openCalc(ws, setTraceId, /total qualifying income|base pay|clustered payroll/i)}>{usd(income)}</button>
           {income === null && <div className="help">Not calculated until the open items are resolved.</div>}
           {stated !== null && income !== null && (
             <div className="help">
@@ -531,7 +549,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
         </div>
         <div className="card">
           <div className="label">Debt-to-income</div>
-          <div className="metric">{ws.dti_percent === null ? "—" : `${ws.dti_percent}%`}</div>
+          <button type="button" className="metric linklike" onClick={() => openCalc(ws, setTraceId, /debt-to-income/i)}>{ws.dti_percent === null ? "—" : `${ws.dti_percent}%`}</button>
           {ws.dti_percent !== null && ws.max_dti_percent !== null && (
             <Bar value={ws.dti_percent} limit={ws.max_dti_percent} label={`Debt-to-income ${ws.dti_percent}% against a limit of ${ws.max_dti_percent}%`} />
           )}
@@ -544,7 +562,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
         </div>
         <div className="card">
           <div className="label">Cash to close</div>
-          <div className="metric">{usd(ws.required_cash_to_close, 0)}</div>
+          <button type="button" className="metric linklike" onClick={() => openCalc(ws, setTraceId, /cash to close/i)}>{usd(ws.required_cash_to_close, 0)}</button>
           {ws.verified_liquid_assets !== null && ws.required_cash_to_close ? (
             <Bar
               value={ws.required_cash_to_close}
@@ -586,7 +604,9 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
                       </div>
                     )}
                   </td>
-                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{usd(c.monthly_amount)}</td>
+                  <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    {c.calc_id ? <button type="button" className="linklike" onClick={() => setTraceId(c.calc_id!)}>{usd(c.monthly_amount)}</button> : usd(c.monthly_amount)}
+                  </td>
                   <td><span className={`badge ${chip.cls}`}>{chip.text}</span></td>
                   <td className="help">{c.rule_ref ?? ""}</td>
                 </tr>
@@ -600,6 +620,11 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
       </Section>
 
       <CalcSheets worksheet={ws} />
+      {traced && <CalcTrace calculation={traced} onClose={() => setTraceId(null)} onOpen={setTraceId} />}
+      <ConfidenceCard worksheet={ws} />
+      <IncomeComparison worksheet={ws} />
+      <MonthStrip worksheet={ws} />
+      <DepositsPanel worksheet={ws} />
 
       <Section id="obligations" title="Monthly obligations" meta={`${usd((ws.proposed_piti ?? 0) + (ws.borrower_monthly_debts ?? 0))} a month`} defaultOpen={false}>
         <table className="table">
@@ -638,13 +663,14 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
       {evidence.length > 0 && (
         <Section id="evidence" title="Evidence reviewed" meta={`${evidence.length} item${evidence.length === 1 ? "" : "s"}`} defaultOpen={false}>
           <table className="table">
-            <thead><tr><th scope="col">Item</th><th scope="col">Read by</th><th scope="col">Checks</th><th scope="col">Result</th><th scope="col"><span className="sr-only">Page</span></th></tr></thead>
+            <thead><tr><th scope="col">Item</th><th scope="col">Read by</th><th scope="col">Checks</th><th scope="col">Confidence</th><th scope="col">Result</th><th scope="col"><span className="sr-only">Page</span></th></tr></thead>
             <tbody>
               {evidence.map((e) => (
                 <tr key={e.id + e.file_ref}>
                   <td><strong>{e.id}</strong> {e.kind}<div className="help">{e.summary}</div></td>
                   <td className="help">{modelIn(e.read_by) ? <ModelBadge model={modelIn(e.read_by)} what="Read by" /> : e.read_by}</td>
                   <td className="help">{e.checks_total ? `${e.checks_passed}/${e.checks_total} passed` : "—"}</td>
+                  <td className="help" title={e.confidence?.reasons.map((reason) => reason.text).join(". ")}>{e.confidence ? `${e.confidence.score} ${e.confidence.band}` : "—"}</td>
                   <td>
                     <span className={`badge ${e.status === "used" ? "pass" : e.status === "rejected" ? "fail" : "warn"}`}>
                       {e.status === "used" ? "Used" : e.status === "rejected" ? "Contradicts itself" : e.status === "held" ? "Not used" : e.status}
@@ -682,6 +708,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
         <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{JSON.stringify(ws, null, 2)}</pre>
       </Section>
 
+      <PrintAppendix worksheet={ws} />
       <p className="help" style={{ marginTop: 16 }}>
         Calculated from the stored guideline book ({ws.selling_guide_ref}). This prototype supports an underwriter; it is not a lending decision or a
         professionally approved policy.

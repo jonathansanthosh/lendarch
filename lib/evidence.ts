@@ -70,6 +70,10 @@ export interface Paystub {
   grossYtd?: number;
   /** Pay period printed on the stub, first and last day. */
   period?: [string, string];
+  /** Hours and rate when the stub prints them. Absent on a salary stub. */
+  hours?: number;
+  rate?: number;
+  hoursYtd?: number;
   places?: Record<string, FigurePlace>;
 }
 
@@ -84,6 +88,8 @@ export interface W2Form {
   memo: string;
   /** Variable pay broken out in box 14, e.g. { overtime: 7200 }. */
   variable?: Record<string, number>;
+  /** Box 5 Medicare wages, when printed. Retirement contributions do not reduce it. */
+  medicareWages?: number;
   places?: Record<string, FigurePlace>;
 }
 

@@ -426,8 +426,8 @@ function accept(raw: RawExtraction, text: string, docId: string, fileRef: string
       return reject("The model returned a pay figure that is not printed on the stub, so the reading was discarded.");
     }
     const paystub: Paystub = {
-      docId,
-      fileRef,
+    docId,
+    fileRef,
       employee: raw.employee.trim(),
       employer: (raw.employer ?? "").replace(/\s+EIN:.*$/, "").trim(),
       payDate: raw.pay_date?.trim() ?? "",
@@ -455,8 +455,8 @@ function accept(raw: RawExtraction, text: string, docId: string, fileRef: string
       return reject("The model returned a year or EIN that is not printed on the W-2, so the reading was discarded.");
     }
     const w2: W2Form = {
-      docId,
-      fileRef,
+    docId,
+    fileRef,
       taxYear,
       ein: raw.ein.trim(),
       employer: raw.employer.trim(),

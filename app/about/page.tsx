@@ -273,7 +273,7 @@ function Documents() {
         <li>A PDF that already contains words is read from that text layer, so the figures stay exact. Field confidence on those figures is 100. A digital PDF does not get a photo score, because there is no picture to score.</li>
         <li>A PDF with no text layer is rendered and read with Tesseract. That program has to be installed on this computer. Each word carries the OCR confidence, and that becomes the field score.</li>
         <li>One PDF may hold several documents. They are split, and each piece is read on its own. The package can also point at a page range inside a combined file.</li>
-        <li>A Word file (.docx) is read as document text. An old .doc file is refused.</li>
+        <li>A Word file (.docx) is turned into a PDF first, in reading order, so the same statement checks apply. The run log says it was converted. An old .doc file is refused.</li>
         <li>JPEG and PNG are photos. TIFF and iPhone HEIC or HEIF are converted on this computer and then read as photos. A photo is scored from its size and how much detail is in the file. When Tesseract can read it, a weak OCR score can only lower that number. A score under the floor, 0.90 unless Settings change it, sends the file back for a clearer copy with <code>ERR_LOW_OCR_CONFIDENCE_RESCAN_REQUIRED</code>. No figures are guessed from a page under that floor.</li>
         <li>WebP, GIF, and a spreadsheet are outside the set the desk accepts.</li>
       </ul>
@@ -353,7 +353,7 @@ function Technology() {
           <tr><td>Read a digital feed</td><td>The engine reads the provider JSON directly. Plaid, Equifax, and Halcyon never go through the page reader or the model.</td></tr>
           <tr><td>Read a digital PDF</td><td>pdfplumber reads the text layer, with the position of each word. Figures from this path score 100.</td></tr>
           <tr><td>Read a scan or photo</td><td>The page is rendered, then Tesseract reads the words. A photo under the floor is held. The OCR score becomes the field confidence.</td></tr>
-          <tr><td>Read a Word file</td><td>python-docx reads the .docx. An old .doc is refused.</td></tr>
+          <tr><td>Read a Word file</td><td>The .docx is laid out as a PDF, then read like any other PDF. An old .doc is refused.</td></tr>
           <tr><td>Read a HEIC or TIFF</td><td>Converted on this machine, then read as a photo and scored.</td></tr>
           <tr><td>Open a zip</td><td>Python’s zip reader, with the size, count, path, and expansion limits. Each file inside is read on its own.</td></tr>
           <tr><td>Optional model</td><td>Qwen on this computer, only for a page docintel refused when the fallback is on, and later for the summary and questions. Temperature stays at 0. A copied dollar has to appear on the page.</td></tr>
@@ -393,8 +393,10 @@ function Gaps() {
       <ul>
         <li>Self-employment exceptions that need an ownership percent, the age of the business, or a Form 1084 cash-flow worksheet are not calculated. Two stable or rising Schedule C years are averaged. A decline, a loss, or a single year waits for a person.</li>
         <li>The 25% ownership test and personally obligated business debt need data the package does not carry.</li>
-        <li>Seasonal unemployment benefits are not a document type. Seasonal income that does count is a second employer’s W-2 across the required number of years.</li>
-        <li>The seasonal average uses the two-year W-2 history. A 36-month formula that folds in year-to-date is not applied, because the rulebook leaves that denominator unconfirmed.</li>
+        <li>Seasonal income from a second employer is still the average of the W-2 years on file. When that employer also has a current paystub with year-to-date pay, the desk uses the lower of that average and the average that includes this year. One year of history is still shown and not counted. Unemployment on a bank statement is never counted. Unemployment on tax transcripts counts only when the program allows it and it appears in two years alongside seasonal work.</li>
+        <li>Hourly pay keeps the current paystub formula unless two stubs print hours that swing by more than the guideline percent and a full year of history is on file. Then the average of year-to-date pay and prior-year wages is used. A short history is flagged for an underwriter and the paystub figure stays on the worksheet.</li>
+        <li>Recurring check or mobile deposits are listed on the deposit panel. On a bank-statement loan they go to an underwriter and are not added to income unless Guidelines turns that count on. A single check is never treated as pay. Cash deposits are never income.</li>
+        <li>A seasonal deposit pattern inside a window shorter than the product’s seasonal statement months asks for the missing months. Shipped products set that window equal to the months the product already requires, so a complete 6-month file is not sent back. Set the bank-statement product to 12 months on Guidelines when a full seasonal year should be required.</li>
         <li>Employment start and end dates are not on the package, so a gap of more than a month in the last year is not computed from a résumé. A missing payroll month inside the statement window can still raise <code>REVIEW_DEPOSIT_PATTERN_GAP</code>.</li>
         <li>A verbal verification of employment and Form 1005 are not data sources here.</li>
         <li>A future pay raise, or a pay cut that has been announced and has not hit a stub yet, needs the employer’s terms. The year-to-date check catches a stub that already disagrees with the rate.</li>

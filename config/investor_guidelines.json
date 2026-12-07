@@ -13,7 +13,12 @@
     "variable_income_min_months": 12,
     "self_employed_min_years": 2,
     "large_deposit_percent_of_income": 50,
-    "ytd_consistency_tolerance_percent": 20
+    "ytd_consistency_tolerance_percent": 20,
+    "fixed_hours_variation_percent": 10,
+    "seasonal_unemployment_allowed": true,
+    "seasonal_statement_months": 2,
+    "check_pay_amount_variation_percent": 25,
+    "count_recurring_check_deposits": false
   },
   "FREDDIE_MAC:CONV_30YR_FIXED": {
     "investor_name": "Freddie Mac",
@@ -29,7 +34,12 @@
     "variable_income_min_months": 12,
     "self_employed_min_years": 2,
     "large_deposit_percent_of_income": 50,
-    "ytd_consistency_tolerance_percent": 20
+    "ytd_consistency_tolerance_percent": 20,
+    "fixed_hours_variation_percent": 10,
+    "seasonal_unemployment_allowed": true,
+    "seasonal_statement_months": 2,
+    "check_pay_amount_variation_percent": 25,
+    "count_recurring_check_deposits": false
   },
   "FANNIE_MAE:HOME_READY_LOW_INC": {
     "investor_name": "Fannie Mae",
@@ -45,7 +55,12 @@
     "variable_income_min_months": 12,
     "self_employed_min_years": 2,
     "large_deposit_percent_of_income": 50,
-    "ytd_consistency_tolerance_percent": 20
+    "ytd_consistency_tolerance_percent": 20,
+    "fixed_hours_variation_percent": 10,
+    "seasonal_unemployment_allowed": true,
+    "seasonal_statement_months": 2,
+    "check_pay_amount_variation_percent": 25,
+    "count_recurring_check_deposits": false
   },
   "NON_QM:BANK_STMT_6MO_ALT": {
     "investor_name": "Private Non-QM Investor",
@@ -61,6 +76,11 @@
     "variable_income_min_months": 12,
     "self_employed_min_years": 2,
     "large_deposit_percent_of_income": 50,
-    "ytd_consistency_tolerance_percent": 20
+    "ytd_consistency_tolerance_percent": 20,
+    "fixed_hours_variation_percent": 10,
+    "seasonal_unemployment_allowed": false,
+    "seasonal_statement_months": 6,
+    "check_pay_amount_variation_percent": 25,
+    "count_recurring_check_deposits": false
   }
 }
