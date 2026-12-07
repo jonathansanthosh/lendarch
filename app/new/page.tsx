@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CalcSheets } from "@/components/CalcSheets";
 import { followRun } from "@/lib/follow-run";
 import type { LiveRunSnapshot } from "@/lib/live-run-types";
 import { reasonText, stageOf, STAGE_LABEL, type Stage } from "@/lib/reasons";
@@ -751,6 +752,7 @@ export default function NewLoanPage() {
               </div>
             </div>
           )}
+          {worksheet && <CalcSheets worksheet={worksheet} />}
 
           <div className="wizard-actions">
             {!worksheet && (

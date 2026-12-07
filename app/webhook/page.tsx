@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RunLog } from "@/components/RunLog";
 import { WorksheetView } from "@/components/WorksheetView";
+import { followRun } from "@/lib/follow-run";
+import type { RunLogLine } from "@/lib/run-log";
 import type { LoanPackage, UnderwritingWorksheet } from "@/lib/types";
 
 interface Receipt { receipt_id: string; received_at: string; loan_id: string; outcome: string; reason_code: string; }
@@ -27,8 +30,16 @@ export default function WebhookPage() {
   const [choice, setChoice] = useState("");
   const [secretOn, setSecretOn] = useState(false);
   const [worksheet, setWorksheet] = useState<UnderwritingWorksheet | null>(null);
+  const [logPackage, setLogPackage] = useState<LoanPackage | null>(null);
+  const [lines, setLines] = useState<RunLogLine[] | null>(null);
+  const [thinking, setThinking] = useState<string | null>(null);
+  const [logActive, setLogActive] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const watch = useRef<AbortController | null>(null);
+  const logAnchor = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => watch.current?.abort(), []);
 
   function load() {
     fetch("/api/catalog").then((res) => res.json()).then((body) => {
@@ -76,23 +87,50 @@ export default function WebhookPage() {
     setBusy(true);
     setError("");
     setWorksheet(null);
+    setThinking(null);
+    setLines([]);
+    setLogActive(true);
     const id = choice.startsWith("saved:") ? choice.slice("saved:".length) : choice;
     const sample = await fetch(`/api/cases?id=${encodeURIComponent(id)}`).then((res) => res.json());
     if (!sample.loan_package) {
       setBusy(false);
+      setLogActive(false);
       setError(sample.error || "That package could not be loaded.");
       return;
     }
-    const response = await fetch("/api/webhook/pos", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(sample.loan_package),
-    });
-    const body = await response.json();
-    setBusy(false);
-    if (!response.ok) { setError(body.error); return; }
-    setWorksheet(body.worksheet);
-    load();
+    setLogPackage(sample.loan_package);
+    requestAnimationFrame(() => logAnchor.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    watch.current?.abort();
+    const controller = new AbortController();
+    watch.current = controller;
+    try {
+      const response = await fetch("/api/webhook/pos?stream=1", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(sample.loan_package),
+        signal: controller.signal,
+      });
+      const body = await response.json();
+      if (!response.ok || !body.runId) {
+        setError(body.error || "The webhook did not start a run.");
+        return;
+      }
+      const finished = await followRun(body.runId, (run) => {
+        setLines(run.lines);
+        setThinking(run.thinking);
+        if (run.loanPackage) setLogPackage(run.loanPackage);
+        if (run.worksheet) setWorksheet(run.worksheet);
+      }, controller.signal);
+      if (finished.status === "error") setError(finished.error || "The webhook rejected the package.");
+      else if (finished.worksheet) setWorksheet(finished.worksheet);
+      load();
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") setError((err as Error).message);
+    } finally {
+      setBusy(false);
+      setLogActive(false);
+      setThinking(null);
+    }
   }
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
@@ -142,6 +180,16 @@ export default function WebhookPage() {
         </ul>
       </div>
       {worksheet && <div style={{ marginTop: 16 }}><WorksheetView worksheet={worksheet} /></div>}
+      <div ref={logAnchor} style={{ marginTop: 16 }}>
+        <RunLog
+          title={logPackage?.package_metadata.loan_id ?? "No package posted"}
+          loanPackage={logPackage}
+          worksheet={logActive ? null : worksheet}
+          lines={lines}
+          thinking={thinking}
+          active={logActive}
+        />
+      </div>
     </>
   );
 }

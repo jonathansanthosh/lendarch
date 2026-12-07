@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { exactTime, timeAgo } from "@/lib/format";
+import { CalcSheets } from "@/components/CalcSheets";
 import { evidenceFind, incomeFind, isDocumentFile, readerHref } from "@/lib/locate";
 import { HUMAN_ACTION, reasonText, stageOf, STAGE_LABEL, type Stage } from "@/lib/reasons";
 import type { HumanReview, UnderwritingWorksheet } from "@/lib/types";
@@ -597,6 +598,8 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
           <p className="help">Gross pay on the latest paystub was {usd(ws.stated_income_rejected)}; the one-time part was removed.</p>
         )}
       </Section>
+
+      <CalcSheets worksheet={ws} />
 
       <Section id="obligations" title="Monthly obligations" meta={`${usd((ws.proposed_piti ?? 0) + (ws.borrower_monthly_debts ?? 0))} a month`} defaultOpen={false}>
         <table className="table">

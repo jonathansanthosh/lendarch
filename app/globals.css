@@ -356,6 +356,27 @@ button.linklike { background: none; border: 0; padding: 0; color: var(--ink); te
 .report-sticky.shown { transform: none; visibility: visible; }
 .report-sticky-name { font-family: var(--serif); font-size: 17px; }
 .reader-highlight { position: absolute; outline: 2px solid #b07d00; background: rgba(212, 160, 23, 0.22); pointer-events: none; }
+.calc-grid { display: grid; gap: 12px; margin-top: 12px; }
+.calc-sheet { background: #f7f1e6; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.calc-sheet h3 { font-family: var(--serif); font-weight: 560; font-size: 18px; }
+.calc-worked { font-family: var(--serif); font-size: 18px; margin: 8px 0 0; }
+.calc-result { font-family: var(--serif); font-size: 28px; letter-spacing: -0.03em; margin: 4px 0 8px; }
+.calc-inputs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.calc-inputs li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.calc-inputs strong { font-variant-numeric: tabular-nums; }
+.doc-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+button.doc-pill {
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 650;
+}
+button.doc-pill:hover { background: var(--ink); color: white; border-color: var(--ink); }
+.doc-modal-back { position: fixed; inset: 0; z-index: 50; background: rgba(28, 22, 16, 0.55); display: flex; justify-content: center; align-items: flex-start; padding: 28px 16px; overflow: auto; }
+.doc-modal { background: var(--card); width: min(880px, 100%); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
 tr.clickable:focus-visible { outline: 3px solid #2f6fb3; outline-offset: -3px; }
 @media (max-width: 960px) {
   .report-sticky { left: 0; padding: 8px 16px; }
