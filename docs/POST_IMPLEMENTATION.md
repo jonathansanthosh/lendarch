@@ -1,6 +1,6 @@
 # LendArch — what was built
 
-LendArch is a Next.js (React) underwriting desk. It reads a loan package, applies the investor guideline stored for `target_investor:product_code`, and returns one worksheet. The same engine serves the official suite and `POST /api/webhook/pos`. Cases is where a package is loaded or composed. The form edits the loan id, submission time, terms, PITI lines, every applicant, the credit report, every tradeline, and the feeds. Tier 1 feeds and Tier 2 documents sit on the Feeds tab. Saving needs at least one primary borrower. A credit report can list no tradelines. Running, and the run log, stay on the official suite. The webhook screen posts one selected package at a time, either an official case or a saved one.
+LendArch is a Next.js (React) underwriting desk. It reads a loan package, applies the investor guideline stored for `target_investor:product_code`, and returns one worksheet. The same engine serves the desk, the official 12-case suite, a case you compose, and `POST /api/webhook/pos`.
 
 Run it from this directory:
 
@@ -14,7 +14,7 @@ Open the desk at `http://localhost:3000`. The official suite page lists the 12 c
 ## Decision order
 
 1. The package must match `schemas/loan_package.schema.json`. The guideline key must exist.
-2. Every Tier 2 page is read by the pinned local document model (`document_model_uri`, default Qwen2.5-3B-Instruct Q4). The weights download into `models/` on whatever machine runs this directory. Decoding is greedy (temperature 0), so the same page text produces the same reading on that machine. The model copies printed figures into the statement, paystub, W-2, or transcript fields and writes a short explanation. A figure that is not printed on the page is discarded. A photo below the critical-field confidence floor is still shown to the model, and its explanation is kept in the trace, but its figures are not used and DTI is not calculated.
+2. Every Tier 2 page is read by docintel (docs/BUILD_GUIDE.md): text layer or OCR, then a layout-independent parser and six self-checks per statement. A reading that is misread, repaired from the ledger, or incomplete is not used, and the file is held with a request for a clearer copy. A reading that is complete but does not tie to its own closing balance is used, so step 3 can reject it. The pinned local document model only runs when LENDARCH_LLM_FALLBACK=1, and only for a page docintel refused. A photo below the critical-field confidence floor is never used for figures.
 3. A statement whose beginning balance plus credits minus debits misses the ending balance by more than the ledger tolerance is rejected. A paystub net that matches no payroll deposit in the same package, within the paystub tolerance, is a second flag.
 4. A product with no paystub requirement and no W-2 requirement (the Non-QM 6-month program) must have that many contiguous months on the deposit account. A hole in the middle is a gap hold. A short but unbroken suffix is an insufficient-history hold. Income is not guessed from the months that did arrive.
 5. Income comes from a Tier 1 payroll or Work Number feed when one is present, otherwise from paystubs, otherwise from clustered payroll deposits. One-time or unstable bonus and overtime are removed. A second employer is added only when that employer appears in at least `seasonal_income_min_years` distinct tax years. Joint-return wages that are not on a borrowing applicant's W-2 are not added.
@@ -40,7 +40,7 @@ TC02 is **rejected**. The six checking statements show twelve $2,890 payroll dep
 
 ## Image confidence
 
-A JPEG or PNG is scored from its shorter side divided by `minimum_image_short_side_px` (default 1,000) and from its bytes per pixel divided by `ocr_min_bytes_per_pixel` (default 0.08). When Tesseract.js returns a non-zero mean confidence, that score can only lower the result. The critical-field floor (default 0.90) is compared with the combined score. The Des Moines photo is 360×476 pixels and about 0.03 bytes per pixel, so it is sent back for a clearer copy and DTI is not calculated. The document model still reads the recovered text, and that reading is in the run log, but the figures are not passed to income or DTI. A PDF with a text layer keeps that text. A PDF with none is rendered to a JPEG and scored the same way. A `.docx` is read as document text, and a HEIC or TIFF is converted to JPEG before the photo gate.
+A JPEG or PNG is scored from its shorter side divided by `minimum_image_short_side_px` (default 1,000) and from its bytes per pixel divided by `ocr_min_bytes_per_pixel` (default 0.08). When Tesseract.js returns a non-zero mean confidence, that score can only lower the result. The critical-field floor (default 0.90) is compared with the combined score. The Des Moines photo is 360×476 pixels and about 0.03 bytes per pixel, so it is sent back for a clearer copy and DTI is not calculated. The document model still reads the recovered text, and that reading is in the run log, but the figures are not passed to income or DTI.
 
 ## Tier 2 document model
 

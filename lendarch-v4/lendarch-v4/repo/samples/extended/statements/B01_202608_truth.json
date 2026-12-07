@@ -1,0 +1,361 @@
+{
+  "synthetic": true,
+  "notice": "SPECIMEN - SYNTHETIC DATA - NOT A REAL BANK STATEMENT",
+  "statement_id": "B01_202608",
+  "layout": "B",
+  "institution": {
+    "name": "Cedar Ridge Community Credit Union",
+    "address": "88 Orchard Lane, Fairhaven, WI 53000",
+    "phone": "(555) 010-2230"
+  },
+  "account_holder": {
+    "name": "Karen Calhoun",
+    "street": "667 Perez Fork",
+    "citystatezip": "Millbrook, OR 80594"
+  },
+  "account": {
+    "masked_number": "XXXX-XXXX-9080",
+    "type": "Regular Checking",
+    "member_number": "99727"
+  },
+  "period_start": "2026-08-01",
+  "period_end": "2026-08-31",
+  "opening_balance": "26,085.45",
+  "closing_balance": "27,313.69",
+  "total_credits": "4,904.35",
+  "total_debits": "-3,676.11",
+  "transaction_count": 32,
+  "pages": 1,
+  "extra": {
+    "checking_open": "5,500.70",
+    "checking_close": "6,626.55",
+    "savings_open": "20,584.75",
+    "savings_close": "20,687.14",
+    "ytd_div": "30.20",
+    "ytd_fees": "30.00",
+    "apye": "0.20"
+  },
+  "transactions": [
+    {
+      "date": "2026-08-30",
+      "description": "TRANSFER FROM SHARE DRAFT S70 REF #306716",
+      "amount": "100.00",
+      "amount_cents": 10000,
+      "direction": "credit",
+      "category": "transfer_in",
+      "section": "savings",
+      "running_balance": "20,684.75"
+    },
+    {
+      "date": "2026-08-31",
+      "description": "DIVIDEND DEPOSIT",
+      "amount": "2.39",
+      "amount_cents": 239,
+      "direction": "credit",
+      "category": "interest",
+      "section": "savings",
+      "running_balance": "20,687.14"
+    },
+    {
+      "date": "2026-08-01",
+      "description": "ACH DEBIT OAKMONT REALTY MGMT RENT PAYMENT",
+      "amount": "-1,203.91",
+      "amount_cents": -120391,
+      "direction": "debit",
+      "category": "rent",
+      "section": "checking",
+      "running_balance": "4,296.79"
+    },
+    {
+      "date": "2026-08-01",
+      "description": "POS PURCHASE 08/01 CORNER SLICE PIZZA ASHFORD NC CARD 4947",
+      "amount": "-60.13",
+      "amount_cents": -6013,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "4,236.66"
+    },
+    {
+      "date": "2026-08-01",
+      "description": "POS PURCHASE 08/01 GREENLEAF GROCERS MILLBROOK OR CARD 4574",
+      "amount": "-213.91",
+      "amount_cents": -21391,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "4,022.75"
+    },
+    {
+      "date": "2026-08-01",
+      "description": "POS PURCHASE 08/01 TACO HARBOR 09 CLEARWATER SPRINGS CO CARD 4776",
+      "amount": "-42.46",
+      "amount_cents": -4246,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "3,980.29"
+    },
+    {
+      "date": "2026-08-04",
+      "description": "ACH CREDIT SUMMIT VIEW ENGINEERING PAYROLL PPD ID:5698505497",
+      "amount": "2,407.31",
+      "amount_cents": 240731,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "6,387.60"
+    },
+    {
+      "date": "2026-08-04",
+      "description": "POS PURCHASE 08/04 MAPLE & RYE BISTRO REDFIELD IA CARD 4438",
+      "amount": "-47.35",
+      "amount_cents": -4735,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,340.25"
+    },
+    {
+      "date": "2026-08-05",
+      "description": "ACH DEBIT METRO POWER & LIGHT AUTOPAY 25076643",
+      "amount": "-123.78",
+      "amount_cents": -12378,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "6,216.47"
+    },
+    {
+      "date": "2026-08-05",
+      "description": "POS PURCHASE 08/05 ROADSTAR GAS #77 REDFIELD IA CARD 4151",
+      "amount": "-29.89",
+      "amount_cents": -2989,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,186.58"
+    },
+    {
+      "date": "2026-08-06",
+      "description": "P2P PAYMENT TO RODNEY MANNING CONF# 951791676",
+      "amount": "-17.92",
+      "amount_cents": -1792,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "6,168.66"
+    },
+    {
+      "date": "2026-08-07",
+      "description": "POS PURCHASE 08/07 FITCORE GYM DUES MILLBROOK OR CARD 4424",
+      "amount": "-48.02",
+      "amount_cents": -4802,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,120.64"
+    },
+    {
+      "date": "2026-08-08",
+      "description": "POS PURCHASE 08/08 PAPER & PIXEL BOOKS REDFIELD IA CARD 4644",
+      "amount": "-76.62",
+      "amount_cents": -7662,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,044.02"
+    },
+    {
+      "date": "2026-08-08",
+      "description": "POS PURCHASE 08/08 QUIKFILL FUEL 2231 CLEARWATER SPRINGS CO CARD 4698",
+      "amount": "-48.47",
+      "amount_cents": -4847,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,995.55"
+    },
+    {
+      "date": "2026-08-08",
+      "description": "POS PURCHASE 08/08 TUNEBOX MUSIC FAIRHAVEN WI CARD 4782",
+      "amount": "-27.25",
+      "amount_cents": -2725,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,968.30"
+    },
+    {
+      "date": "2026-08-09",
+      "description": "ATM WITHDRAWAL 333717 ASHFORD",
+      "amount": "-200.00",
+      "amount_cents": -20000,
+      "direction": "debit",
+      "category": "atm",
+      "section": "checking",
+      "running_balance": "5,768.30"
+    },
+    {
+      "date": "2026-08-12",
+      "description": "ACH DEBIT NORTHSTAR WIRELESS AUTOPAY 24683579",
+      "amount": "-157.44",
+      "amount_cents": -15744,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "5,610.86"
+    },
+    {
+      "date": "2026-08-12",
+      "description": "POS PURCHASE 08/12 CLOUDCART ONLINE*MKTP ASHFORD NC CARD 4411",
+      "amount": "-77.34",
+      "amount_cents": -7734,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,533.52"
+    },
+    {
+      "date": "2026-08-13",
+      "description": "P2P PAYMENT TO JO PATTERSON CONF# 451665504",
+      "amount": "-199.89",
+      "amount_cents": -19989,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "5,333.63"
+    },
+    {
+      "date": "2026-08-15",
+      "description": "POS PURCHASE 08/15 BRIGHTLINE PHARMACY #330 REDFIELD IA CARD 4630",
+      "amount": "-145.02",
+      "amount_cents": -14502,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,188.61"
+    },
+    {
+      "date": "2026-08-15",
+      "description": "POS PURCHASE 08/15 FITCORE GYM DUES REDFIELD IA CARD 4945",
+      "amount": "-34.68",
+      "amount_cents": -3468,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,153.93"
+    },
+    {
+      "date": "2026-08-17",
+      "description": "ACH DEBIT EVERGREEN MUTUAL INS PREM 326512",
+      "amount": "-168.97",
+      "amount_cents": -16897,
+      "direction": "debit",
+      "category": "insurance",
+      "section": "checking",
+      "running_balance": "4,984.96"
+    },
+    {
+      "date": "2026-08-18",
+      "description": "ACH CREDIT SUMMIT VIEW ENGINEERING PAYROLL PPD ID:5698505497",
+      "amount": "2,394.65",
+      "amount_cents": 239465,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "7,379.61"
+    },
+    {
+      "date": "2026-08-20",
+      "description": "ATM WITHDRAWAL 684391 MILLBROOK",
+      "amount": "-60.00",
+      "amount_cents": -6000,
+      "direction": "debit",
+      "category": "atm",
+      "section": "checking",
+      "running_balance": "7,319.61"
+    },
+    {
+      "date": "2026-08-20",
+      "description": "POS PURCHASE 08/20 MILEPOST PETRO ASHFORD NC CARD 4235",
+      "amount": "-35.00",
+      "amount_cents": -3500,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,284.61"
+    },
+    {
+      "date": "2026-08-22",
+      "description": "ACH DEBIT SKYLINK BROADBAND AUTOPAY 34512584",
+      "amount": "-104.40",
+      "amount_cents": -10440,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "7,180.21"
+    },
+    {
+      "date": "2026-08-23",
+      "description": "CHECK 2554",
+      "amount": "-107.90",
+      "amount_cents": -10790,
+      "direction": "debit",
+      "category": "check",
+      "section": "checking",
+      "running_balance": "7,072.31",
+      "check_number": 2554
+    },
+    {
+      "date": "2026-08-24",
+      "description": "POS PURCHASE 08/24 BRIGHTLINE PHARMACY #330 CLEARWATER SPRINGS CO CARD 4759",
+      "amount": "-97.96",
+      "amount_cents": -9796,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,974.35"
+    },
+    {
+      "date": "2026-08-24",
+      "description": "POS PURCHASE 08/24 ROADSTAR GAS #77 FAIRHAVEN WI CARD 4178",
+      "amount": "-30.47",
+      "amount_cents": -3047,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,943.88"
+    },
+    {
+      "date": "2026-08-26",
+      "description": "POS PURCHASE 08/26 NORTHPOINT OUTFITTERS REDFIELD IA CARD 4590",
+      "amount": "-148.50",
+      "amount_cents": -14850,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,795.38"
+    },
+    {
+      "date": "2026-08-30",
+      "description": "ONLINE TRANSFER TO SAVINGS XXXXXX0741 REF #36990164",
+      "amount": "-100.00",
+      "amount_cents": -10000,
+      "direction": "debit",
+      "category": "transfer_out",
+      "section": "checking",
+      "running_balance": "6,695.38"
+    },
+    {
+      "date": "2026-08-30",
+      "description": "POS PURCHASE 08/30 GREENLEAF GROCERS MILLBROOK OR CARD 4255",
+      "amount": "-68.83",
+      "amount_cents": -6883,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,626.55"
+    }
+  ]
+}

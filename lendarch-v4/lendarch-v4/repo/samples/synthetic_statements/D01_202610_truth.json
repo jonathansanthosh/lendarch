@@ -1,0 +1,355 @@
+{
+  "synthetic": true,
+  "notice": "SPECIMEN - SYNTHETIC DATA - NOT A REAL BANK STATEMENT",
+  "statement_id": "D01_202610",
+  "layout": "D",
+  "institution": {
+    "name": "Pinecrest Trust Company",
+    "address": "17 Granite Row, Redfield, IA 50000",
+    "phone": "1-877-555-0109"
+  },
+  "account_holder": {
+    "name": "Justin Mccormick",
+    "street": "5979 Jones Course Suite 710",
+    "citystatezip": "Millbrook, OR 53974"
+  },
+  "account": {
+    "masked_number": "XXXX-XXXX-1179",
+    "type": "Interest Checking",
+    "member_number": null
+  },
+  "period_start": "2026-09-08",
+  "period_end": "2026-10-07",
+  "opening_balance": "4,061.06",
+  "closing_balance": "8,584.80",
+  "total_credits": "10,179.43",
+  "total_debits": "-5,655.69",
+  "transaction_count": 32,
+  "pages": 1,
+  "extra": {
+    "svc": "0.00"
+  },
+  "transactions": [
+    {
+      "date": "2026-09-08",
+      "description": "ACH CREDIT ALDER RIDGE MEDICAL GRP PAYROLL PPD ID:9232752368",
+      "amount": "3,381.75",
+      "amount_cents": 338175,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "7,442.81"
+    },
+    {
+      "date": "2026-09-08",
+      "description": "ACH DEBIT CITY WATER UTIL AUTOPAY 72890257",
+      "amount": "-162.01",
+      "amount_cents": -16201,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "7,280.80"
+    },
+    {
+      "date": "2026-09-08",
+      "description": "POS PURCHASE 09/08 BREWHOUSE 1919 ASHFORD NC CARD 4706",
+      "amount": "-34.44",
+      "amount_cents": -3444,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,246.36"
+    },
+    {
+      "date": "2026-09-08",
+      "description": "POS PURCHASE 09/08 FRESHWAY MARKET #0412 ASHFORD NC CARD 4609",
+      "amount": "-203.96",
+      "amount_cents": -20396,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,042.40"
+    },
+    {
+      "date": "2026-09-09",
+      "description": "POS PURCHASE 09/09 SUNRISE SUPERMARKET 118 FAIRHAVEN WI CARD 4723",
+      "amount": "-37.70",
+      "amount_cents": -3770,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,004.70"
+    },
+    {
+      "date": "2026-09-11",
+      "description": "POS PURCHASE 09/11 MAPLE & RYE BISTRO CLEARWATER SPRINGS CO CARD 4424",
+      "amount": "-58.02",
+      "amount_cents": -5802,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,946.68"
+    },
+    {
+      "date": "2026-09-11",
+      "description": "POS PURCHASE 09/11 MAPLE & RYE BISTRO MILLBROOK OR CARD 4990",
+      "amount": "-28.88",
+      "amount_cents": -2888,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,917.80"
+    },
+    {
+      "date": "2026-09-12",
+      "description": "ACH DEBIT NORTHSTAR WIRELESS AUTOPAY 00905187",
+      "amount": "-127.40",
+      "amount_cents": -12740,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "6,790.40"
+    },
+    {
+      "date": "2026-09-12",
+      "description": "POS PURCHASE 09/12 SUNRISE SUPERMARKET 118 MILLBROOK OR CARD 4104",
+      "amount": "-21.05",
+      "amount_cents": -2105,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,769.35"
+    },
+    {
+      "date": "2026-09-16",
+      "description": "POS PURCHASE 09/16 QUIKFILL FUEL 2231 REDFIELD IA CARD 4946",
+      "amount": "-51.68",
+      "amount_cents": -5168,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,717.67"
+    },
+    {
+      "date": "2026-09-17",
+      "description": "ACH DEBIT SAFEHARBOR AUTO INS PREM 036251",
+      "amount": "-155.99",
+      "amount_cents": -15599,
+      "direction": "debit",
+      "category": "insurance",
+      "section": "checking",
+      "running_balance": "6,561.68"
+    },
+    {
+      "date": "2026-09-19",
+      "description": "ACH DEBIT SKYLINK BROADBAND AUTOPAY 74756612",
+      "amount": "-152.37",
+      "amount_cents": -15237,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "6,409.31"
+    },
+    {
+      "date": "2026-09-21",
+      "description": "POS PURCHASE 09/21 BLUE KETTLE CAFE REDFIELD IA CARD 4184",
+      "amount": "-86.36",
+      "amount_cents": -8636,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,322.95"
+    },
+    {
+      "date": "2026-09-21",
+      "description": "POS PURCHASE 09/21 HOMEBASE HARDWARE MILLBROOK OR CARD 4477",
+      "amount": "-51.44",
+      "amount_cents": -5144,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,271.51"
+    },
+    {
+      "date": "2026-09-22",
+      "description": "ACH CREDIT ALDER RIDGE MEDICAL GRP PAYROLL PPD ID:9232752368",
+      "amount": "3,399.19",
+      "amount_cents": 339919,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "9,670.70"
+    },
+    {
+      "date": "2026-09-22",
+      "description": "ONLINE TRANSFER TO SAVINGS XXXXXX1481 REF #72215267",
+      "amount": "-250.00",
+      "amount_cents": -25000,
+      "direction": "debit",
+      "category": "transfer_out",
+      "section": "checking",
+      "running_balance": "9,420.70"
+    },
+    {
+      "date": "2026-09-22",
+      "description": "POS PURCHASE 09/22 BLUE KETTLE CAFE FAIRHAVEN WI CARD 4779",
+      "amount": "-38.70",
+      "amount_cents": -3870,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,382.00"
+    },
+    {
+      "date": "2026-09-23",
+      "description": "ATM WITHDRAWAL 049372 MILLBROOK",
+      "amount": "-100.00",
+      "amount_cents": -10000,
+      "direction": "debit",
+      "category": "atm",
+      "section": "checking",
+      "running_balance": "9,282.00"
+    },
+    {
+      "date": "2026-09-24",
+      "description": "POS PURCHASE 09/24 MAPLE & RYE BISTRO REDFIELD IA CARD 4390",
+      "amount": "-80.30",
+      "amount_cents": -8030,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,201.70"
+    },
+    {
+      "date": "2026-09-25",
+      "description": "POS PURCHASE 09/25 CLOUDCART ONLINE*MKTP CLEARWATER SPRINGS CO CARD 4289",
+      "amount": "-144.21",
+      "amount_cents": -14421,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,057.49"
+    },
+    {
+      "date": "2026-09-25",
+      "description": "POS PURCHASE 09/25 HOMEBASE HARDWARE REDFIELD IA CARD 4508",
+      "amount": "-104.43",
+      "amount_cents": -10443,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,953.06"
+    },
+    {
+      "date": "2026-09-26",
+      "description": "CHECK 4694",
+      "amount": "-516.94",
+      "amount_cents": -51694,
+      "direction": "debit",
+      "category": "check",
+      "section": "checking",
+      "running_balance": "8,436.12",
+      "check_number": 4694
+    },
+    {
+      "date": "2026-09-28",
+      "description": "POS PURCHASE 09/28 FRESHWAY MARKET #0412 MILLBROOK OR CARD 4508",
+      "amount": "-199.63",
+      "amount_cents": -19963,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,236.49"
+    },
+    {
+      "date": "2026-09-30",
+      "description": "POS PURCHASE 09/30 BLUE KETTLE CAFE REDFIELD IA CARD 4317",
+      "amount": "-15.46",
+      "amount_cents": -1546,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,221.03"
+    },
+    {
+      "date": "2026-10-01",
+      "description": "ACH DEBIT LAKESHORE HOME LOAN SVCG MTG PYMT LN#****9986",
+      "amount": "-2,744.79",
+      "amount_cents": -274479,
+      "direction": "debit",
+      "category": "mortgage",
+      "section": "checking",
+      "running_balance": "5,476.24"
+    },
+    {
+      "date": "2026-10-01",
+      "description": "P2P PAYMENT TO JESSICA COLLINS CONF# 487740000",
+      "amount": "-19.82",
+      "amount_cents": -1982,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "5,456.42"
+    },
+    {
+      "date": "2026-10-04",
+      "description": "POS PURCHASE 10/04 CORNER SLICE PIZZA MILLBROOK OR CARD 4689",
+      "amount": "-75.29",
+      "amount_cents": -7529,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,381.13"
+    },
+    {
+      "date": "2026-10-04",
+      "description": "POS PURCHASE 10/04 ROADSTAR GAS #77 ASHFORD NC CARD 4441",
+      "amount": "-69.26",
+      "amount_cents": -6926,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,311.87"
+    },
+    {
+      "date": "2026-10-05",
+      "description": "POS PURCHASE 10/05 TUNEBOX MUSIC REDFIELD IA CARD 4308",
+      "amount": "-36.80",
+      "amount_cents": -3680,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "5,275.07"
+    },
+    {
+      "date": "2026-10-06",
+      "description": "ACH CREDIT ALDER RIDGE MEDICAL GRP PAYROLL PPD ID:9232752368",
+      "amount": "3,398.49",
+      "amount_cents": 339849,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "8,673.56"
+    },
+    {
+      "date": "2026-10-06",
+      "description": "P2P PAYMENT TO BECKY MALDONADO CONF# 916449279",
+      "amount": "-34.58",
+      "amount_cents": -3458,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "8,638.98"
+    },
+    {
+      "date": "2026-10-07",
+      "description": "POS PURCHASE 10/07 PAPER & PIXEL BOOKS REDFIELD IA CARD 4485",
+      "amount": "-54.18",
+      "amount_cents": -5418,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,584.80"
+    }
+  ]
+}

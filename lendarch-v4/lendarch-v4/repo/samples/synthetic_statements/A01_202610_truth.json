@@ -1,0 +1,374 @@
+{
+  "synthetic": true,
+  "notice": "SPECIMEN - SYNTHETIC DATA - NOT A REAL BANK STATEMENT",
+  "statement_id": "A01_202610",
+  "layout": "A",
+  "institution": {
+    "name": "Northwind Federal Savings",
+    "address": "PO Box 4410, Millbrook, OR 97000",
+    "phone": "1-800-555-0142",
+    "web": "northwind-fs.example"
+  },
+  "account_holder": {
+    "name": "Chris Curtis",
+    "street": "159 Renee Forest",
+    "citystatezip": "Clearwater Springs, CO 53404"
+  },
+  "account": {
+    "masked_number": "XXXX-XXXX-0791",
+    "type": "Regular Checking",
+    "member_number": null
+  },
+  "period_start": "2026-10-01",
+  "period_end": "2026-10-31",
+  "opening_balance": "4,006.76",
+  "closing_balance": "2,631.94",
+  "total_credits": "4,312.67",
+  "total_debits": "-5,687.49",
+  "transaction_count": 34,
+  "pages": 2,
+  "extra": {},
+  "transactions": [
+    {
+      "date": "2026-10-01",
+      "description": "ACH DEBIT LAKESHORE HOME LOAN SVCG MTG PYMT LN#****9028",
+      "amount": "-2,262.85",
+      "amount_cents": -226285,
+      "direction": "debit",
+      "category": "mortgage",
+      "section": "checking",
+      "running_balance": "1,743.91"
+    },
+    {
+      "date": "2026-10-01",
+      "description": "POS PURCHASE 10/01 MAPLE & RYE BISTRO ASHFORD NC CARD 4723",
+      "amount": "-9.64",
+      "amount_cents": -964,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,734.27"
+    },
+    {
+      "date": "2026-10-02",
+      "description": "POS PURCHASE 10/02 NORTHPOINT OUTFITTERS CLEARWATER SPRINGS CO CARD 4778",
+      "amount": "-175.33",
+      "amount_cents": -17533,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,558.94"
+    },
+    {
+      "date": "2026-10-03",
+      "description": "P2P TRANSFER FROM COURTNEY MEZA CONF# 170586492",
+      "amount": "43.31",
+      "amount_cents": 4331,
+      "direction": "credit",
+      "category": "p2p_in",
+      "section": "checking",
+      "running_balance": "1,602.25"
+    },
+    {
+      "date": "2026-10-03",
+      "description": "P2P TRANSFER FROM DAVID WALKER CONF# 261401419",
+      "amount": "160.75",
+      "amount_cents": 16075,
+      "direction": "credit",
+      "category": "p2p_in",
+      "section": "checking",
+      "running_balance": "1,763.00"
+    },
+    {
+      "date": "2026-10-04",
+      "description": "POS PURCHASE 10/04 HOMEBASE HARDWARE REDFIELD IA CARD 4354",
+      "amount": "-68.68",
+      "amount_cents": -6868,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,694.32"
+    },
+    {
+      "date": "2026-10-04",
+      "description": "POS PURCHASE 10/04 TUNEBOX MUSIC MILLBROOK OR CARD 4378",
+      "amount": "-11.61",
+      "amount_cents": -1161,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,682.71"
+    },
+    {
+      "date": "2026-10-05",
+      "description": "ACH DEBIT CITY WATER UTIL AUTOPAY 01826330",
+      "amount": "-89.26",
+      "amount_cents": -8926,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "1,593.45"
+    },
+    {
+      "date": "2026-10-05",
+      "description": "POS PURCHASE 10/05 BRIGHTLINE PHARMACY #330 FAIRHAVEN WI CARD 4584",
+      "amount": "-45.43",
+      "amount_cents": -4543,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,548.02"
+    },
+    {
+      "date": "2026-10-05",
+      "description": "POS PURCHASE 10/05 HOMEBASE HARDWARE ASHFORD NC CARD 4501",
+      "amount": "-150.87",
+      "amount_cents": -15087,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,397.15"
+    },
+    {
+      "date": "2026-10-07",
+      "description": "POS PURCHASE 10/07 CORNER SLICE PIZZA CLEARWATER SPRINGS CO CARD 4620",
+      "amount": "-87.32",
+      "amount_cents": -8732,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,309.83"
+    },
+    {
+      "date": "2026-10-08",
+      "description": "POS PURCHASE 10/08 TACO HARBOR 09 REDFIELD IA CARD 4672",
+      "amount": "-42.19",
+      "amount_cents": -4219,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,267.64"
+    },
+    {
+      "date": "2026-10-09",
+      "description": "ACH CREDIT BRIGHTWATER SCHOOL DIST PAYROLL PPD ID:9083016613",
+      "amount": "2,049.52",
+      "amount_cents": 204952,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "3,317.16"
+    },
+    {
+      "date": "2026-10-09",
+      "description": "ATM WITHDRAWAL 264628 REDFIELD",
+      "amount": "-200.00",
+      "amount_cents": -20000,
+      "direction": "debit",
+      "category": "atm",
+      "section": "checking",
+      "running_balance": "3,117.16"
+    },
+    {
+      "date": "2026-10-11",
+      "description": "POS PURCHASE 10/11 BREWHOUSE 1919 REDFIELD IA CARD 4668",
+      "amount": "-88.05",
+      "amount_cents": -8805,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "3,029.11"
+    },
+    {
+      "date": "2026-10-11",
+      "description": "POS PURCHASE 10/11 VALLEY FOODS CO-OP MILLBROOK OR CARD 4119",
+      "amount": "-128.74",
+      "amount_cents": -12874,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,900.37"
+    },
+    {
+      "date": "2026-10-14",
+      "description": "POS PURCHASE 10/14 SUNRISE SUPERMARKET 118 REDFIELD IA CARD 4447",
+      "amount": "-156.04",
+      "amount_cents": -15604,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,744.33"
+    },
+    {
+      "date": "2026-10-15",
+      "description": "ACH DEBIT METRO POWER & LIGHT AUTOPAY 29975288",
+      "amount": "-69.46",
+      "amount_cents": -6946,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "2,674.87"
+    },
+    {
+      "date": "2026-10-15",
+      "description": "ACH DEBIT SKYLINK BROADBAND AUTOPAY 61222029",
+      "amount": "-196.25",
+      "amount_cents": -19625,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "2,478.62"
+    },
+    {
+      "date": "2026-10-15",
+      "description": "CHECK 3318",
+      "amount": "-367.73",
+      "amount_cents": -36773,
+      "direction": "debit",
+      "category": "check",
+      "section": "checking",
+      "running_balance": "2,110.89",
+      "check_number": 3318
+    },
+    {
+      "date": "2026-10-15",
+      "description": "POS PURCHASE 10/15 CORNER SLICE PIZZA MILLBROOK OR CARD 4439",
+      "amount": "-93.77",
+      "amount_cents": -9377,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,017.12"
+    },
+    {
+      "date": "2026-10-16",
+      "description": "POS PURCHASE 10/16 MILEPOST PETRO FAIRHAVEN WI CARD 4952",
+      "amount": "-46.32",
+      "amount_cents": -4632,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,970.80"
+    },
+    {
+      "date": "2026-10-17",
+      "description": "ACH DEBIT SAFEHARBOR AUTO INS PREM 483954",
+      "amount": "-185.18",
+      "amount_cents": -18518,
+      "direction": "debit",
+      "category": "insurance",
+      "section": "checking",
+      "running_balance": "1,785.62"
+    },
+    {
+      "date": "2026-10-17",
+      "description": "P2P PAYMENT TO BARBARA SANDERS CONF# 124023448",
+      "amount": "-263.87",
+      "amount_cents": -26387,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "1,521.75"
+    },
+    {
+      "date": "2026-10-17",
+      "description": "POS PURCHASE 10/17 BLUE KETTLE CAFE MILLBROOK OR CARD 4907",
+      "amount": "-46.44",
+      "amount_cents": -4644,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "1,475.31"
+    },
+    {
+      "date": "2026-10-22",
+      "description": "ONLINE TRANSFER TO SAVINGS XXXXXX0968 REF #24504000",
+      "amount": "-500.00",
+      "amount_cents": -50000,
+      "direction": "debit",
+      "category": "transfer_out",
+      "section": "checking",
+      "running_balance": "975.31"
+    },
+    {
+      "date": "2026-10-22",
+      "description": "POS PURCHASE 10/22 ROADSTAR GAS #77 FAIRHAVEN WI CARD 4174",
+      "amount": "-45.42",
+      "amount_cents": -4542,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "929.89"
+    },
+    {
+      "date": "2026-10-23",
+      "description": "ACH CREDIT BRIGHTWATER SCHOOL DIST PAYROLL PPD ID:9083016613",
+      "amount": "2,057.79",
+      "amount_cents": 205779,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "2,987.68"
+    },
+    {
+      "date": "2026-10-25",
+      "description": "POS PURCHASE 10/25 SUNRISE SUPERMARKET 118 MILLBROOK OR CARD 4675",
+      "amount": "-27.13",
+      "amount_cents": -2713,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,960.55"
+    },
+    {
+      "date": "2026-10-26",
+      "description": "POS PURCHASE 10/26 MAPLE & RYE BISTRO MILLBROOK OR CARD 4833",
+      "amount": "-68.99",
+      "amount_cents": -6899,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,891.56"
+    },
+    {
+      "date": "2026-10-29",
+      "description": "POS PURCHASE 10/29 SUNRISE SUPERMARKET 118 FAIRHAVEN WI CARD 4324",
+      "amount": "-48.84",
+      "amount_cents": -4884,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,842.72"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "POS PURCHASE 10/30 NORTHPOINT OUTFITTERS MILLBROOK OR CARD 4433",
+      "amount": "-171.65",
+      "amount_cents": -17165,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,671.07"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "POS PURCHASE 10/30 QUIKFILL FUEL 2231 REDFIELD IA CARD 4644",
+      "amount": "-40.43",
+      "amount_cents": -4043,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "2,630.64"
+    },
+    {
+      "date": "2026-10-31",
+      "description": "INTEREST PAYMENT",
+      "amount": "1.30",
+      "amount_cents": 130,
+      "direction": "credit",
+      "category": "interest",
+      "section": "checking",
+      "running_balance": "2,631.94"
+    }
+  ]
+}

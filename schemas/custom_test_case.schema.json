@@ -9,7 +9,6 @@
     "case_id": { "type": "string", "minLength": 1 },
     "name": { "type": "string", "minLength": 1 },
     "notes": { "type": "string" },
-    "created_at": { "type": "string", "format": "date-time" },
     "loan_package": { "type": "object" },
     "expected": { "type": "object" }
   }

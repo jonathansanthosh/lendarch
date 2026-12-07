@@ -1,12 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ZipEntries } from "@/components/ZipEntries";
 import type { LoanPackage } from "@/lib/types";
+
+interface CaseRow {
+  set: string;
+  set_label: string;
+  file: string;
+  loan_id: string;
+  borrower: string;
+  created_at?: string;
+}
 
 interface Catalog {
   tier1: string[];
   tier2: string[];
-  official: { file: string; loan_id: string; borrower: string; guideline_key: string; created_at?: string }[];
+  official: CaseRow[];
+  cases?: CaseRow[];
   custom: { case_id: string; name: string; created_at?: string; loan_package: LoanPackage }[];
   guidelines?: string[];
 }
@@ -51,28 +62,13 @@ export default function CasesPage() {
 
   const selectedKey = `${pkg.package_metadata.target_investor}:${pkg.package_metadata.product_code}`;
   const starters = useMemo(() => {
-    const official = (catalog?.official ?? []).map((item) => ({
-      id: `official:${item.file}`,
+    return (catalog?.cases ?? catalog?.official ?? []).map((item) => ({
+      id: `${item.set}:${item.file}`,
       label: `${item.loan_id} · ${item.borrower}`,
-      created: item.created_at ?? "",
-      source: "official" as const,
+      set: item.set,
+      set_label: item.set_label ?? "Official",
       file: item.file,
     }));
-    const saved = (catalog?.custom ?? []).map((item) => {
-      const borrower = item.loan_package.applicants.find((applicant) => applicant.role === "PRIMARY_BORROWER")?.full_name
-        || item.loan_package.applicants[0]?.full_name
-        || "";
-      return {
-        id: `custom:${item.case_id}`,
-        label: borrower ? `${item.name} · ${borrower}` : item.name,
-        created: item.created_at ?? "",
-        source: "custom" as const,
-        case_id: item.case_id,
-        name: item.name,
-        loan_package: item.loan_package,
-      };
-    });
-    return [...official, ...saved].sort((a, b) => a.created.localeCompare(b.created) || a.label.localeCompare(b.label));
   }, [catalog]);
   const feeds = useMemo(() => new Set(pkg.verification_evidence.tier_1_digital_feeds.map((feed) => feed.payload_ref)), [pkg]);
   const docs = useMemo(() => new Set(pkg.verification_evidence.tier_2_uploaded_documents.map((doc) => doc.file_ref)), [pkg]);
@@ -99,8 +95,8 @@ export default function CasesPage() {
     update({ ...pkg, verification_evidence: { ...pkg.verification_evidence, tier_2_uploaded_documents: nextDocs } });
   }
 
-  async function loadOfficial(file: string) {
-    const response = await fetch(`/api/cases?id=${encodeURIComponent(`official:${file}`)}`);
+  async function loadOfficial(file: string, set = "official") {
+    const response = await fetch(`/api/cases?id=${encodeURIComponent(`case:${set}:${file}`)}`);
     const body = await response.json();
     if (body.loan_package) {
       setName(file.replace(/\.json$/, ""));
@@ -218,7 +214,7 @@ export default function CasesPage() {
       <div className="page-head">
         <div>
           <h1>Cases</h1>
-          <p className="lede">Load an official package into the form, or build and save one of your own. The form covers the loan, the people, the credit report, and the feeds. Running a case, and its log, is on the official suite.</p>
+          <p className="lede">Load an official, extended, or sample package into the form, or build and save one of your own. The form covers the loan, the people, the credit report, and the feeds. Running a case, and its log, is on Test cases.</p>
         </div>
         <div className="row">
           <button className="secondary" onClick={() => setJsonMode(!jsonMode)}>{jsonMode ? "Form" : "JSON"}</button>
@@ -229,29 +225,39 @@ export default function CasesPage() {
       <div className="grid cols-2">
         <div className="card">
           <h2>Start from</h2>
-          <div className="field"><span>Load a package into the form. Newer cases are listed under older ones.</span>
-            {starters.map((item) => (
-              <div className="row" key={item.id} style={{ justifyContent: "space-between", marginBottom: 6 }}>
-                <span>{item.label}</span>
-                <span className="row">
-                  <button
-                    className="small secondary"
-                    type="button"
-                    onClick={() => {
-                      if (item.source === "official") loadOfficial(item.file);
-                      else {
-                        setName(item.name);
-                        update(item.loan_package);
-                      }
-                    }}
-                  >Load</button>
-                  {item.source === "custom" && (
-                    <button className="small secondary danger" type="button" onClick={() => remove(item.case_id)}>Delete</button>
-                  )}
-                </span>
-              </div>
-            ))}
+          <div className="field"><span>Load a package into the form.</span>
+            {starters.map((item, index) => {
+              const showGroup = index === 0 || starters[index - 1].set !== item.set;
+              return (
+                <div key={item.id}>
+                  {showGroup && <h3 className="suite-label">{item.set_label}</h3>}
+                  <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                    <span>{item.label}</span>
+                    <button className="small secondary" type="button" onClick={() => loadOfficial(item.file, item.set)}>Load</button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
+          {(catalog?.custom ?? []).length > 0 && (
+            <>
+              <h3 className="suite-label">Saved on this desk</h3>
+              {(catalog?.custom ?? []).map((item) => {
+                const borrower = item.loan_package.applicants.find((applicant) => applicant.role === "PRIMARY_BORROWER")?.full_name
+                  || item.loan_package.applicants[0]?.full_name
+                  || "";
+                return (
+                  <div className="row" key={item.case_id} style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                    <span>{borrower ? `${item.name} · ${borrower}` : item.name}</span>
+                    <span className="row">
+                      <button className="small secondary" type="button" onClick={() => { setName(item.name); update(item.loan_package); }}>Load</button>
+                      <button className="small secondary danger" type="button" onClick={() => remove(item.case_id)}>Delete</button>
+                    </span>
+                  </div>
+                );
+              })}
+            </>
+          )}
         </div>
         <div className="card">
           <h2>New case</h2>
@@ -448,11 +454,14 @@ export default function CasesPage() {
               )}
               {feedTab === "tier2" && (
                 <>
-                  <p className="help">Pages attached to this package. They are read when the case is run from the official suite.</p>
-                  <div className="field"><span>Upload a document or photo into this case</span><p className="help">A PDF with text is read as text. A scanned PDF is rendered and scored as a photo. A Word document (.docx) is read as text, and a picture inside it is scored as a photo. JPEG, PNG, HEIC, and TIFF are photos.</p><input type="file" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /></div>
-                  <div style={{ maxHeight: 280, overflow: "auto" }}>
-                    {(catalog?.tier2 ?? []).concat([...docs].filter((file) => file.startsWith("data/uploads"))).map((file) => (
-                      <label key={file} className="row"><input type="checkbox" checked={docs.has(file)} onChange={() => toggleDoc(file)} />{file}</label>
+                  <p className="help">Pages attached to this package. They are read when the case is run from Test cases.</p>
+                  <div className="field"><span>Upload a document into this case</span><p className="help">A PDF with text is read from that text. A scanned PDF is read as a photo. A Word document (.docx), JPEG, PNG, HEIC, and TIFF are read here. A zip stays one document, and the files inside it are listed under it.</p><input type="file" accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff,.heic,.heif,.docx,.zip" onChange={(event) => event.target.files?.[0] && upload(event.target.files[0])} /></div>
+                  <div style={{ maxHeight: 360, overflow: "auto" }}>
+                    {(catalog?.tier2 ?? []).concat([...docs].filter((file) => !(catalog?.tier2 ?? []).includes(file))).map((file) => (
+                      <div key={file} className="doc-row">
+                        <label className="row"><input type="checkbox" checked={docs.has(file)} onChange={() => toggleDoc(file)} />{file}</label>
+                        {file.toLowerCase().endsWith(".zip") && docs.has(file) ? <ZipEntries file={file} /> : null}
+                      </div>
                     ))}
                   </div>
                 </>
@@ -491,6 +500,7 @@ function mimeFor(file: string) {
   if (lower.endsWith(".heic") || lower.endsWith(".heif")) return "image/heic";
   if (lower.endsWith(".tif") || lower.endsWith(".tiff")) return "image/tiff";
   if (lower.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  if (lower.endsWith(".zip")) return "application/zip";
   return "application/pdf";
 }
 

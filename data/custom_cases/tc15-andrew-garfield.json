@@ -1,0 +1,65 @@
+{
+  "case_id": "tc15-andrew-garfield",
+  "name": "TC15 Andrew Garfield",
+  "notes": "",
+  "loan_package": {
+    "package_metadata": {
+      "loan_id": "LN-CUSTOM",
+      "source_system": "LendArch_Desk",
+      "submission_timestamp": "2026-12-06T22:36:39.902Z",
+      "lender_id": "LEND-DAL-019",
+      "target_investor": "FREDDIE_MAC",
+      "product_code": "CONV_30YR_FIXED"
+    },
+    "loan_terms": {
+      "loan_purpose": "PURCHASE",
+      "loan_amount": 382500,
+      "property_purchase_price": 425000,
+      "estimated_closing_costs": 12750,
+      "proposed_monthly_payment_piti": {
+        "principal_and_interest": 2158.38,
+        "property_taxes": 450,
+        "homeowners_insurance": 140,
+        "hoa_dues": 0,
+        "total_piti": 2845
+      }
+    },
+    "applicants": [
+      {
+        "applicant_id": "APP-01",
+        "role": "PRIMARY_BORROWER",
+        "full_name": "Andrew Garfield",
+        "ssn_last4": "0000",
+        "stated_employment_status": "EMPLOYED",
+        "on_property_title": true,
+        "pos_stated_monthly_income": 0,
+        "pos_stated_liquid_assets": 0
+      }
+    ],
+    "credit_bureau_liabilities": {
+      "bureau_source": "TransUnion_TriMerge",
+      "pull_date": "2026-12-03",
+      "credit_score_representative": 740,
+      "tradelines": []
+    },
+    "verification_evidence": {
+      "tier_1_digital_feeds": [],
+      "tier_2_uploaded_documents": [
+        {
+          "doc_id": "DOC-1",
+          "applicant_id": "APP-01",
+          "pos_upload_label": "BANK_STATEMENT",
+          "mime_type": "application/pdf",
+          "file_ref": "data/uploads/163a57ed-Andrew_Garfield_Bank_Statement_January_2026.pdf"
+        },
+        {
+          "doc_id": "DOC-2",
+          "applicant_id": "APP-01",
+          "pos_upload_label": "BANK_STATEMENT",
+          "mime_type": "application/pdf",
+          "file_ref": "data/uploads/82a0ed5d-Andrew_Garfield_Bank_Statement_February_2026.pdf"
+        }
+      ]
+    }
+  }
+}

@@ -6,6 +6,23 @@ export interface BankTransaction {
   month: string;
   description: string;
   amount: number;
+  /** Row label from docintel (payroll, transfer_in, p2p_in, ...). */
+  category?: string;
+  /** How underwriting may treat the row (income_candidate, excluded_p2p, ...). */
+  treatment?: string;
+  /** Payer with IDs removed, used to group deposits from one source. */
+  payerKey?: string;
+  /** Page and box [x0, top, x1, bottom] in PDF points where the row is printed. */
+  provenance?: { page: number; box: number[] };
+  /** Field confidence 0 to 100 (100 for the text layer, the OCR word confidence for a scan). */
+  conf?: number;
+}
+
+/** Where a form figure is printed, and the reader's confidence in it (0 to 100). */
+export interface FigurePlace {
+  page: number;
+  box: number[];
+  conf?: number;
 }
 
 export interface BankStatement {
@@ -22,6 +39,12 @@ export interface BankStatement {
   ending: number;
   transactions: BankTransaction[];
   pageCount: number;
+  /** docintel integrity status: consistent | tamper_suspected | misread | repaired_needs_review | incomplete */
+  integrity?: string;
+  checks?: { check: string; rule: string; expected: string; computed: string; passed: boolean }[];
+  periodStart?: string;
+  periodEnd?: string;
+  endingPlace?: FigurePlace;
 }
 
 export interface Paystub {
@@ -37,6 +60,17 @@ export interface Paystub {
   gross: number;
   net: number;
   oneTime: boolean;
+  /** Year-to-date amounts printed on the stub (Fannie Mae B3-3.2-01 requires YTD earnings). */
+  hasYtd?: boolean;
+  baseYtd?: number;
+  overtimeYtd?: number;
+  bonusYtd?: number;
+  commission?: number;
+  commissionYtd?: number;
+  grossYtd?: number;
+  /** Pay period printed on the stub, first and last day. */
+  period?: [string, string];
+  places?: Record<string, FigurePlace>;
 }
 
 export interface W2Form {
@@ -48,6 +82,9 @@ export interface W2Form {
   employee: string;
   wages: number;
   memo: string;
+  /** Variable pay broken out in box 14, e.g. { overtime: 7200 }. */
+  variable?: Record<string, number>;
+  places?: Record<string, FigurePlace>;
 }
 
 export function monthKey(year: number, month: number): string {

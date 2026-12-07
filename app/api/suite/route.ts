@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createLiveRun, failLiveRun, type LiveRun } from "@/lib/live-run";
 import { outputLines, receivedLines } from "@/lib/run-log";
-import { lastSuite, officialFiles, runOfficialCase } from "@/lib/suite";
+import { CASE_SETS, caseFiles, lastSuite, locateCase, runSuiteCase, type CaseSetId } from "@/lib/suite";
 
 export const dynamic = "force-dynamic";
 
@@ -11,22 +11,25 @@ export function GET() {
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json().catch(() => ({}))) as { file?: string };
-    const run = createLiveRun(body.file ?? "official-suite");
-    void execute(run, body.file).catch((error) => failLiveRun(run, error));
+    const body = (await request.json().catch(() => ({}))) as { file?: string; set?: string };
+    const run = createLiveRun(body.file ?? "all-cases");
+    void execute(run, body.file, body.set).catch((error) => failLiveRun(run, error));
     return NextResponse.json({ runId: run.id });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Suite failed." }, { status: 500 });
   }
 }
 
-async function execute(run: LiveRun, file?: string) {
-  const files = file ? [file] : officialFiles();
+async function execute(run: LiveRun, file?: string, set?: string) {
+  const jobs = file
+    ? [locateCase(file, set)]
+    : CASE_SETS.flatMap((item) => caseFiles(item.id).map((name) => ({ set: item.id as CaseSetId, file: name })));
   if (!file) {
-    run.lines.push({ phase: "processing", message: "Starting the official cases, one at a time." });
+    run.lines.push({ phase: "processing", message: `Starting ${jobs.length} cases, one at a time.` });
   }
-  for (const name of files) {
-    const { result, loan_package: loanPackage } = await runOfficialCase(name, {
+  for (const job of jobs) {
+    const name = job.file;
+    const { result, loan_package: loanPackage } = await runSuiteCase(job.set, name, {
       begin(pkg) {
         run.activeFile = name;
         run.loanPackage = pkg;

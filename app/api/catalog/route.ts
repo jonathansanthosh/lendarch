@@ -4,32 +4,51 @@ import path from "path";
 import { documentCatalog } from "@/lib/catalog";
 import { fromRoot } from "@/lib/paths";
 import { dataDir, listRecords } from "@/lib/store";
-import { loadExpected } from "@/lib/suite";
+import { CASE_SETS, caseFiles, loadExpected, type CaseSetId } from "@/lib/suite";
+import type { ExpectedOutcome, Tier2Ref } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
+interface PackageShape {
+  package_metadata: { loan_id: string; target_investor: string; product_code: string; submission_timestamp?: string };
+  applicants: { full_name: string }[];
+  verification_evidence?: { tier_2_uploaded_documents?: Tier2Ref[] };
+}
+
+function row(setId: CaseSetId, label: string, dir: string, file: string, expected: Record<string, ExpectedOutcome>) {
+  const pkg = JSON.parse(fs.readFileSync(path.join(fromRoot(dir), file), "utf8")) as PackageShape;
+  const oracle = expected[file.replace(/\.json$/, "")] ?? {};
+  const documents = (pkg.verification_evidence?.tier_2_uploaded_documents ?? []).map((doc) => ({
+    doc_id: doc.doc_id,
+    label: doc.pos_upload_label,
+    file_ref: doc.file_ref,
+    source_zip: doc.source_zip ?? "",
+    zip_entry: doc.zip_entry ?? "",
+  }));
+  return {
+    set: setId,
+    set_label: label,
+    file,
+    loan_id: pkg.package_metadata.loan_id,
+    borrower: pkg.applicants[0]?.full_name ?? "",
+    created_at: pkg.package_metadata.submission_timestamp ?? "",
+    guideline_key: `${pkg.package_metadata.target_investor}:${pkg.package_metadata.product_code}`,
+    expected_outcome: oracle.outcome ?? "",
+    expected_reason_code: oracle.reason_code ?? "",
+    expected: oracle,
+    documents,
+  };
+}
+
 export function GET() {
-  const expected = loadExpected();
-  const official = documentCatalog().official.map((file) => {
-    const pkg = JSON.parse(fs.readFileSync(fromRoot("loan_packages", file), "utf8")) as {
-      package_metadata: { loan_id: string; target_investor: string; product_code: string; submission_timestamp?: string };
-      applicants: { full_name: string }[];
-    };
-    const oracle = expected[file.replace(/\.json$/, "")] ?? {};
-    return {
-      file,
-      loan_id: pkg.package_metadata.loan_id,
-      borrower: pkg.applicants[0]?.full_name ?? "",
-      created_at: pkg.package_metadata.submission_timestamp ?? "",
-      guideline_key: `${pkg.package_metadata.target_investor}:${pkg.package_metadata.product_code}`,
-      expected_outcome: oracle.outcome ?? "",
-      expected_reason_code: oracle.reason_code ?? "",
-      expected: oracle,
-    };
+  const cases = CASE_SETS.flatMap((set) => {
+    const expected = loadExpected(set.id);
+    return caseFiles(set.id).map((file) => row(set.id, set.label, set.dir, file, expected));
   });
   return NextResponse.json({
     ...documentCatalog(),
-    official,
+    official: cases.filter((item) => item.set === "official"),
+    cases,
     custom: listRecords<{ case_id: string; created_at?: string }>("custom_cases").map((item) => ({
       ...item,
       created_at: item.created_at || fileCreatedAt(item.case_id),

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { RunLog } from "@/components/RunLog";
+import { ZipEntries } from "@/components/ZipEntries";
 import { followRun } from "@/lib/follow-run";
 import type { LiveRunSnapshot } from "@/lib/live-run-types";
 import type { RunLogLine } from "@/lib/run-log";
@@ -11,7 +12,17 @@ function reasonCode(code: string): string {
   return code.replaceAll("_", "_\u200b");
 }
 
+interface CaseDocument {
+  doc_id: string;
+  label: string;
+  file_ref: string;
+  source_zip: string;
+  zip_entry: string;
+}
+
 interface OfficialRow {
+  set: string;
+  set_label: string;
   file: string;
   loan_id: string;
   borrower: string;
@@ -19,6 +30,7 @@ interface OfficialRow {
   expected_outcome: string;
   expected_reason_code: string;
   expected: ExpectedOutcome;
+  documents: CaseDocument[];
 }
 
 export default function SuitePage() {
@@ -37,13 +49,14 @@ export default function SuitePage() {
   useEffect(() => () => watch.current?.abort(), []);
 
   useEffect(() => {
-    fetch("/api/catalog").then((res) => res.json()).then((body) => setCatalog(body.official ?? []));
+    fetch("/api/catalog").then((res) => res.json()).then((body) => setCatalog(body.cases ?? body.official ?? []));
   }, []);
 
   useEffect(() => {
     if (!selected || packages[selected]) return;
     let cancel = false;
-    fetch(`/api/cases?id=${encodeURIComponent(`official:${selected}`)}`)
+    const row = catalog.find((item) => item.file === selected);
+    fetch(`/api/cases?id=${encodeURIComponent(`case:${row?.set ?? "official"}:${selected}`)}`)
       .then((res) => res.json())
       .then((body) => {
         if (!cancel && body.loan_package) {
@@ -53,7 +66,7 @@ export default function SuitePage() {
     return () => {
       cancel = true;
     };
-  }, [selected, packages]);
+  }, [selected, packages, catalog]);
 
   function applyRun(run: LiveRunSnapshot) {
     setLive(run);
@@ -97,7 +110,7 @@ export default function SuitePage() {
     }
   }
 
-  async function runOne(file: string) {
+  async function runOne(file: string, set: string) {
     setBusy(file);
     setError("");
     follow.current = true;
@@ -127,7 +140,7 @@ export default function SuitePage() {
     const response = await fetch("/api/suite", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ file }),
+      body: JSON.stringify({ file, set }),
     });
     const body = await response.json();
     if (!response.ok) {
@@ -148,9 +161,9 @@ export default function SuitePage() {
     setLive({
       id: "",
       status: "running",
-      title: "official-suite",
+      title: "all-cases",
       activeFile: null,
-      lines: [{ phase: "processing", message: "Starting the official cases, one at a time." }],
+      lines: [{ phase: "processing", message: "Starting every case, one at a time." }],
       thinking: null,
       loanPackage: null,
       worksheet: null,
@@ -183,15 +196,16 @@ export default function SuitePage() {
   const logActive = Boolean(watchingLive && live?.status === "running");
   const ran = Object.keys(results).length;
   const passed = Object.values(results).filter((item) => item.passed).length;
+  const selectedItem = catalog.find((item) => item.file === selected);
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>Official suite</h1>
-          <p className="lede">Nothing runs when this page opens. Press Run on one case, or Run all 12. The log fills while that case is still running. After it finishes, the row shows the expected decision beside the actual decision, whether they match, and the time of that run.</p>
+          <h1>Test cases</h1>
+          <p className="lede">Nothing runs when this page opens. The official cases, the extended cases, and the sample loans are listed together. Press Run on one case, or Run all. The log fills while that case is still running. After it finishes, the row shows the expected decision beside the actual decision, whether they match, and the time of that run.</p>
         </div>
-        <button onClick={runAll} disabled={busy !== null}>{busy === "all" ? "Running…" : "Run all 12"}</button>
+        <button onClick={runAll} disabled={busy !== null}>{busy === "all" ? "Running…" : `Run all ${catalog.length || ""}`.trim()}</button>
       </div>
       {error && <div className="error">{error}</div>}
       {ran > 0 && <p>{passed} of {ran} ran cases match the oracle.</p>}
@@ -201,15 +215,18 @@ export default function SuitePage() {
             <tr><th>Case</th><th>Borrower</th><th>Guideline</th><th></th><th>Result</th></tr>
           </thead>
           <tbody>
-            {catalog.map((item) => {
+            {catalog.map((item, index) => {
               const result = results[item.file];
+              const showGroup = index === 0 || catalog[index - 1].set !== item.set;
               return (
-                <tr key={item.file} className={selected === item.file ? "selected" : "clickable"} onClick={() => { follow.current = live?.status === "running" && live.activeFile === item.file; setSelected(item.file); }}>
-                  <td>{item.loan_id}</td>
+                <Fragment key={item.file}>
+                {showGroup && <tr className="suite-group"><td colSpan={5}>{item.set_label}</td></tr>}
+                <tr className={selected === item.file ? "selected" : "clickable"} onClick={() => { follow.current = live?.status === "running" && live.activeFile === item.file; setSelected(item.file); }}>
+                  <td>{item.loan_id}<div className="help">{item.file.replace(/\.json$/, "")}</div></td>
                   <td>{item.borrower}</td>
                   <td>{item.guideline_key}</td>
                   <td>
-                    <button className="small" type="button" onClick={(event) => { event.stopPropagation(); runOne(item.file); }} disabled={busy !== null}>
+                    <button className="small" type="button" onClick={(event) => { event.stopPropagation(); runOne(item.file, item.set); }} disabled={busy !== null}>
                       {busy === item.file ? "Running…" : "Run"}
                     </button>
                   </td>
@@ -261,11 +278,27 @@ export default function SuitePage() {
                     ) : null}
                   </td>
                 </tr>
+                </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+      {selectedItem && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <h2>Documents in this case</h2>
+          {selectedItem.documents.length === 0 && <p>This case has no uploaded pages. A digital feed, when one is attached, is read as JSON.</p>}
+          <ul className="doc-list">
+            {selectedItem.documents.map((doc) => (
+              <li key={doc.doc_id}>
+                <div>{doc.label.replaceAll("_", " ").toLowerCase()} · {doc.file_ref.split("/").pop()}</div>
+                {doc.zip_entry ? <div className="help">Inside {doc.source_zip}: {doc.zip_entry}</div> : null}
+                {doc.file_ref.toLowerCase().endsWith(".zip") ? <ZipEntries file={doc.file_ref} /> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div style={{ marginTop: 16 }}>
         <RunLog
           title={watchingLive && live?.activeFile ? live.activeFile : selected ?? "No case selected"}

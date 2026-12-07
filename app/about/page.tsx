@@ -23,13 +23,15 @@ export default function AboutPage() {
       <div className="page-head">
         <div>
           <h1>About</h1>
-          <p className="lede">What this desk does with a loan file, what starts a run, and how a qualified, paused, or rejected worksheet is reached.</p>
+          <p className="lede">
+            What this desk is for, how a loan file becomes a worksheet, where a model is allowed to help, and what is still open.
+          </p>
         </div>
       </div>
       <div className="card">
         <div className="subtabs" role="tablist" aria-label="About this desk">
           {TABS.map((item) => (
-            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "on" : ""} onClick={() => setTab(item.id)}>
               {item.label}
             </button>
           ))}
@@ -50,25 +52,43 @@ export default function AboutPage() {
 function Overview() {
   return (
     <>
-      <h2>What this desk does</h2>
-      <p>LendArch takes one loan package and writes one worksheet. The package holds the loan, the people, the credit report, and the evidence. The worksheet says the file is qualified, it needs documents, or it is rejected, and it shows the income, the debts, and the cash that produced that result.</p>
+      <h2>What this desk is for</h2>
+      <p>
+        LendArch is a mortgage income desk. A lender already has a loan package: the loan terms, the people, a credit report, and the evidence. This desk reads that package and writes one worksheet. The worksheet says the file is qualified, it needs a clearer document or a person, or it is declined, and it shows the income, the debts, and the cash behind that result.
+      </p>
+      <p>
+        The desk is a prototype for checking those rules on known files. The same package, the same guideline, and the same settings produce the same worksheet. It is built so a person can see every step. It is a working underwriting calculator for the rules in this project. A live agency policy still needs a signed review before anyone treats a worksheet as a credit decision.
+      </p>
       <div className="grid cols-3">
         <div className="subcard">
           <h3>Qualified</h3>
           <p>The income is supported, the debt-to-income ratio is inside the product’s cap, and the verified cash covers cash to close.</p>
         </div>
         <div className="subcard">
-          <h3>Send back for documents</h3>
-          <p>A page could not be read, or a required month or year of evidence is missing. The file is paused so someone can send a clearer or more complete copy.</p>
+          <h3>Send back or review</h3>
+          <p>A page could not be read, a required month or year is missing, or two documents disagree. The file is paused. The reason code names the conflict and which desk owns it.</p>
         </div>
         <div className="subcard">
-          <h3>Rejected</h3>
+          <h3>Declined</h3>
           <p>The product is unknown, a statement’s printed total does not match its own math, the ratio is over the cap, or the cash is short.</p>
         </div>
       </div>
-      <p>The same package, the same guideline, and the same settings produce the same worksheet. A page is copied as printed. A total that does not add up stays as printed, and the ledger check is what rejects it.</p>
-      <p>The credit score and the income the borrower typed on the application stay on the package. The worksheet’s income is the figure taken from a payroll feed, a paystub, or the deposits. The score is not compared with a cutoff.</p>
-      <p>The run log is the place to watch this happen. Each line is one step, including the sentences the document model writes while it is still reading a page.</p>
+      <h3>What a package contains</h3>
+      <ul>
+        <li>The loan: investor, product, purpose, amount, price, closing costs, and the proposed monthly housing payment (principal, interest, taxes, and insurance).</li>
+        <li>The people: a primary borrower, and sometimes a co-borrower or a non-borrowing spouse. Each person can carry a stated income and stated assets from the application. Those typed amounts stay on the file and are left out of the math.</li>
+        <li>The credit report the origination system already pulled: bureau, pull date, a representative score, and tradelines. A tradeline is one account, with the creditor, whose debt it is, and the monthly payment.</li>
+        <li>The evidence. Tier 1 is a digital feed (payroll, assets, or a tax transcript) already in JSON. Tier 2 is an uploaded page: a statement, paystub, W-2, or tax transcript, including a zip of those files.</li>
+      </ul>
+      <h3>Three scores beside the decision</h3>
+      <p>
+        Confidence describes the reading and the facts. It is kept apart from the yes-or-no. A score changes the outcome only when a review threshold in Settings is turned on. Those thresholds are off by default, so a low score is written on the worksheet and the rules still decide.
+      </p>
+      <ul>
+        <li>Field confidence is how sure the reader is of one printed figure. A digital PDF or Word file scores 100, because the words were already in the file. A scan uses the OCR word score. A figure a model copied is capped at 60.</li>
+        <li>Document confidence starts at 100 and comes down for a scan, a weak document-type match, a soft photo, a failed self-check, or an uncertain figure. High is 85 or more. Medium is 60 to 84. Low is under 60.</li>
+        <li>Decision confidence starts at 70 and only uses facts already on the worksheet: how the income documents were read, whether the cross-checks passed, how far DTI sits from the cap, how much cash is left after closing, and whether a model had to read a page.</li>
+      </ul>
     </>
   );
 }
@@ -77,19 +97,37 @@ function Start() {
   return (
     <>
       <h2>What starts a run</h2>
-      <p>Opening the desk does not underwrite anything. A run starts in one of two places, and both places call the same engine.</p>
-      <div className="grid cols-2">
-        <div className="subcard">
-          <h3>Official suite</h3>
-          <p>Press Run on one of the 12 official cases, or Run all 12. The list stays empty until you do. While a case is still going, the log fills with each step and with the model’s sentences as a page is being read.</p>
-        </div>
-        <div className="subcard">
-          <h3>Webhook</h3>
-          <p>A point-of-sale system posts one loan package to <code>/api/webhook/pos</code>. The Webhook screen can post an official case or a case you saved, one at a time. If a shared secret is set in Settings, the post has to carry it. If the webhook is turned off, the post is refused.</p>
-        </div>
+      <p>A run starts when someone asks this desk to underwrite a package that is already here, or when a lender system posts one. Opening a page does not start a run.</p>
+      <div className="subcard">
+        <h3><Link href="/suite">Test cases</Link></h3>
+        <p>Forty-two packages are listed in three groups. Press Run on one row, or Run all. The log fills while that case is still running. When it finishes, the row shows the published answer beside the worksheet this desk wrote.</p>
+        <ul>
+          <li>Official, TC01–TC12, is the sponsor’s set. Those twelve answers are exact: the outcome, the reason, the income, and the DTI.</li>
+          <li>Extended, X01–X24, uses new statement layouts and synthetic paystubs, W-2s, and transcripts. The expected answers were computed from the written rules and the generator’s keys.</li>
+          <li>Sample loans, L01–L06, sit on the demo statements and show the same worksheet in a lender-shaped file.</li>
+        </ul>
       </div>
-      <h3>What waits until the next run</h3>
-      <p>Saving a case stores the package. It does not calculate a worksheet. Editing a guideline or a setting changes the next package that uses them. Cases is where a package is loaded or built. The official suite is where those 12 cases are run, and the webhook is where any one package is posted.</p>
+      <div className="subcard">
+        <h3><Link href="/cases">Cases</Link></h3>
+        <p>Cases is where a package is composed or loaded. The form has the loan terms, the applicants, the credit report, the digital feeds, and the documents. Load fills that form from an official, extended, sample, or saved case. Saving needs a primary borrower. Tradelines may be empty. Running the file, and the live log, stay on Test cases.</p>
+      </div>
+      <div className="subcard">
+        <h3><Link href="/">Loan pipeline</Link> and <Link href="/new">New loan</Link></h3>
+        <p>A lender opens a loan from the pipeline or walks through the new-loan steps. Uploaded pages are read when that loan is calculated. The report is the same worksheet, written in plain language, and it can be printed. A person can leave a review on an open queue.</p>
+      </div>
+      <div className="subcard">
+        <h3><Link href="/webhook">Webhook</Link></h3>
+        <p>
+          A point-of-sale or loan-origination system posts one package to <code>/api/webhook/pos</code>. The body is the loan package. If a shared secret is set in Settings, the post has to carry it. One case runs at a time. The reply is the worksheet.
+        </p>
+      </div>
+      <h3>What has to be true before a worksheet is written</h3>
+      <ul>
+        <li>The JSON has to match the loan-package schema. A package that does not match is refused, and no worksheet is stored.</li>
+        <li>The investor and product have to be in the guideline book. An unknown pair stops the file with <code>ERR_UNSUPPORTED_GUIDELINE</code>.</li>
+        <li>Every file path has to stay inside this project. A path that tries to leave the folder is refused.</li>
+        <li>Guidelines and Settings are separate. Guidelines hold the product windows and the DTI cap. Settings hold the reading floor, the tolerances, which deposits are ignored, and which account types count as cash.</li>
+      </ul>
     </>
   );
 }
@@ -98,85 +136,50 @@ function Path() {
   return (
     <>
       <h2>How a decision is reached</h2>
-      <p>The engine walks the file in this order. The first hard stop is the outcome. Later steps are skipped.</p>
-      <ol className="steps">
-        <li>
-          <span className="n">1</span>
-          <div>
-            <strong>The package has to be a complete loan package.</strong>
-            <p>Borrowers, loan terms, a credit report, and the evidence lists have to be present and shaped the way the schema expects. A package that fails this check never gets a worksheet.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">2</span>
-          <div>
-            <strong>The product has to be in the guideline book.</strong>
-            <p>The key is the investor and the product on the package, such as <code>FANNIE_MAE:CONV_30YR_FIXED</code>. That record supplies the paystub window, the W-2 years, the statement months, how many years a second job needs, and the DTI cap. An unknown key is rejected.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">3</span>
-          <div>
-            <strong>Digital feeds are read as they arrived.</strong>
-            <p>A Plaid payroll feed, a Plaid asset report, an Equifax Work Number report, or a Halcyon tax transcript is already structured JSON. The engine reads the fields. The document model is not involved.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">4</span>
-          <div>
-            <strong>Each uploaded page is read.</strong>
-            <p>A JPEG, PNG, HEIC, or TIFF is scored for sharpness first. HEIC and TIFF are converted to JPEG before that score. A PDF with a text layer contributes those embedded words. A PDF with no text layer is rendered to an image and scored the same way as a photo. A Word document contributes its own text, and a picture inside it is scored as a photo. That text is handed to the local document model, which copies the figures and writes a short explanation. A package with no uploaded pages logs that the model was not asked.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">5</span>
-          <div>
-            <strong>An unreadable page stops the file here.</strong>
-            <p>Too many pages, too large a file, a photo under the confidence floor, or a figure the model could not find on the page: the outcome is send back for documents. Income and DTI are not calculated.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">6</span>
-          <div>
-            <strong>Each statement has to add up.</strong>
-            <p>Beginning balance, plus credits, minus debits, has to land on the printed ending balance, within a penny. The model copies the ending balance that is printed. The ledger check rejects the file when those two figures disagree. A paystub whose net pay matches no payroll deposit is recorded on the same worksheet. The worked example is below.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">7</span>
-          <div>
-            <strong>A bank-statement product needs the full window first.</strong>
-            <p>When the product asks for no paystubs and no W-2s, and it does ask for statement months, those months have to be contiguous before any deposit is treated as income. A missing month in the middle is a gap. A short but unbroken window is insufficient history. Either one sends the file back.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">8</span>
-          <div>
-            <strong>Income is chosen, then debts, then the ratio.</strong>
-            <p>The Income tab is the order the dollars are taken from. The DTI tab is the division. If the rounded ratio is over the product’s cap, the loan is rejected. That rejection happens before a later “missing document” pause, so a loan that cannot qualify is rejected.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">9</span>
-          <div>
-            <strong>A loan that would otherwise pass still needs its documents.</strong>
-            <p>A conventional product asks for a paystub inside its day window and for enough distinct W-2 years. A payroll feed is allowed to stand in for both when those settings are on. An asset feed that covers enough days can stand in for statement months. What is still missing sends the file back.</p>
-          </div>
-        </li>
-        <li>
-          <span className="n">10</span>
-          <div>
-            <strong>Cash to close is the last gate.</strong>
-            <p>Purchase price minus loan amount, plus estimated closing costs when that setting is on. Checking, savings, and brokerage owned by a borrower count. A shortfall rejects the file after DTI has already passed.</p>
-          </div>
-        </li>
+      <p>
+        The path is code, then a reader, then code again. The engine checks the package and the product. The document reader copies what is printed and checks its own copy against the page. The engine then does the ledger, the income, the debts, the ratio, and cash to close. A language model on this computer may describe a page the reader refused, and only when that fallback is turned on. The model’s reply has no field for an outcome, a DTI, or a reason code. The engine is what qualifies or declines the loan.
+      </p>
+      <ol className="about-steps">
+        <li>The package is checked against the loan-package schema. A package that does not match is refused before a worksheet is written.</li>
+        <li>The investor and product are looked up in the guideline book. An unknown product stops the file. The product’s version and effective date are copied onto the worksheet.</li>
+        <li>Tier 1 feeds are read as JSON. Plaid payroll, Plaid assets, Equifax The Work Number, and Halcyon tax transcripts skip the page reader. The numbers in the feed are already structured.</li>
+        <li>Each uploaded file is read by docintel. A zip is unpacked first, and each file inside is read for what it is. A photo under the confidence floor is sent back. A statement whose rows do not tie is kept as printed so the ledger can decline it. A figure the reader cannot find is left blank.</li>
+        <li>A broken ledger declines immediately and is queued to Fraud and QC. A short or gapped statement window on a bank-statement product pauses the file before that income is used.</li>
+        <li>Qualifying income is the sum of the lines marked included. Monthly debts plus the proposed housing payment are divided by that income. Over the cap, the loan is declined. The reason says whether a removed one-time spike, or a seasonal year that could not count, is what pushed it over.</li>
+        <li>If the loan would otherwise be approved and a required paystub, W-2, or statement is missing or stale, the file is paused and the missing items are listed. A Tier 1 payroll feed can stand in for the paystub-day and W-2-year gates when that setting is on.</li>
+        <li>Cash to close is checked only after DTI has passed. Short cash declines the file. The reason is <code>FAIL_INSUFFICIENT_ASSETS_CASH_TO_CLOSE</code>.</li>
+        <li>Review holds are applied on top. A conflict such as two employers, a name that is not a borrower, or a falling business pauses the file with a <code>REVIEW_</code> code. The worksheet names the conflict. It leaves the resolution to a person.</li>
+        <li>The three confidence scores are written last. With the review thresholds off, they describe the file and leave the outcome as the rules produced it.</li>
       </ol>
+      <h3>Code, then the reader, then code</h3>
+      <p>This split is what keeps a model from deciding the loan. Each handoff has a job, and the next step checks the previous one.</p>
+      <ul>
+        <li>Code first. The engine accepts the package, picks the product, and reads digital feeds itself. It decides which pages to open and which rules apply. It never asks a model which product to use.</li>
+        <li>The reader next. docintel is ordinary software: it pulls words from a PDF, a Word file, or a scan, proposes a document type, and copies figures with the page and the box they came from. It runs its own checks, such as whether a statement’s rows add up. Those checks are code. A failed check is reported. The printed total is left as printed.</li>
+        <li>The model, only in the gap. With <code>LENDARCH_LLM_FALLBACK</code> turned on, Qwen on this computer may read a page docintel refused, including handwriting when a vision model is configured. Temperature is 0. The reply has to be JSON in a fixed shape. Any dollar amount has to appear in the words already recovered from the page. A figure that is not printed is dropped.</li>
+        <li>Code again. The engine accepts a reading only when it is usable, then calculates income, debts, DTI, and cash. A model-read page is capped in confidence and, when that path was used, the file can be held for a person under <code>REVIEW_MODEL_READ_SCAN</code>. The same local models may later write a plain-English summary or answer a question about a finished worksheet. Those sentences are checked against the worksheet. They do not change it. The model’s thinking is written in the log and is left out of the decision.</li>
+      </ul>
       <h3>When a page has been altered</h3>
-      <p>These checks compare a page with its own math, and a paystub with a deposit in the same file. They are the desk’s tamper checks.</p>
-      <p>On a bank statement, beginning balance plus credits minus debits has to equal the printed ending balance, within a penny. The model is told to copy that ending balance as printed, so an inflated total stays inflated. The ledger check is what rejects the file, with reason <code>ERR_LEDGER_MATH_MISMATCH</code>. In the official tampered case, the rows add to $6,090 and the statement prints $46,090.</p>
-      <p>Net pay on a paystub is compared with a payroll deposit in the same package, again within a penny. In that same case the stub says $6,500 and the deposit is $2,890, so the worksheet also carries <code>ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH</code>. That mismatch is a second flag on the worksheet. The rejection reason is the broken ledger.</p>
-      <p>A dollar amount the model cannot find printed on the page is discarded, and the page is sent back to be read again. A recurring debit the credit report left off is handled on the DTI tab: the same payee and amount in two or more months is added to the ratio, and the file can still qualify.</p>
-      <p>A file that clears every gate is qualified. The reason on the worksheet names what was notable: a straight pass, a second job that had enough history, a spouse’s tradeline left off, a recurring debit the credit report did not list, or income taken from clustered deposits.</p>
+      <p>
+        On a bank statement, beginning balance plus credits minus debits has to equal the printed ending balance, within a penny. In the official tampered case, the rows add to $6,090 and the statement prints $46,090. That mismatch declines the file with <code>ERR_LEDGER_MATH_MISMATCH</code>. The reader is told to copy the printed ending balance. It is not asked to “repair” a total that does not tie. A paystub net that matches no payroll deposit is recorded beside the ledger result. On its own, that deposit mismatch is a review hold, <code>REVIEW_PAYSTUB_DEPOSIT_MISMATCH</code>, and the ledger failure is what declines the file.
+      </p>
+      <h3>Who looks when a person has to look</h3>
+      <p>An open item is stamped with a queue. A file stays open until every queue that holds an item has a recorded decision.</p>
+      <ul>
+        <li>Processor: a page that needs a rescan, a file that is too large, a missing month, handwriting, a low document-confidence hold, or a scan a model read.</li>
+        <li>Underwriter: falling overtime or business income, year-to-date pay that does not fit the rate, employers that disagree, pay dates that do not fit the printed schedule, a payroll gap, income sources that disagree, DTI close to the cap, or a low decision-confidence hold.</li>
+        <li>Fraud and QC: a statement whose math does not tie, two copies of the same document that disagree, a name that is not a borrower, or a W-2 that disagrees with the IRS transcript.</li>
+        <li>Closing: a large deposit that still needs a source, and other conditions collected before closing.</li>
+      </ul>
+      <h3>What the desk compares across documents</h3>
+      <ul>
+        <li>The paystub employer and the W-2 employer. A disagreement is <code>REVIEW_PAYSTUB_W2_CONFLICT</code>.</li>
+        <li>The name on a W-2 or paystub and the borrowers on the loan. A name that is not a borrower is <code>REVIEW_BORROWER_IDENTITY_MISMATCH</code>. The account holder on a statement is matched the same way for assets.</li>
+        <li>W-2 wages and the IRS transcript for that year, within a dollar. Wages above the transcript are <code>REVIEW_W2_TRANSCRIPT_MISMATCH</code>. On a joint return the spouse’s wages are included, so a joint transcript that covers both people is left alone.</li>
+        <li>Two paystubs from one employer. The dates have to be a whole number of pay cycles apart, with a few days of room for a holiday. A miss is <code>REVIEW_PAY_FREQUENCY_CONFLICT</code>.</li>
+        <li>Year-to-date base pay against the printed rate and the time worked. A year-to-date figure more than the tolerance below that product is <code>REVIEW_YTD_BASE_INCONSISTENT</code>. A higher year-to-date is treated as a pay cut already reflected in the current rate.</li>
+        <li>The same file sent twice is read once. Two copies that are the same document and show different figures are <code>REVIEW_CONFLICTING_DUPLICATE</code>, and neither copy is used until a person checks them.</li>
+      </ul>
     </>
   );
 }
@@ -184,26 +187,32 @@ function Path() {
 function Income() {
   return (
     <>
-      <h2>Where the monthly income comes from</h2>
-      <p>There is one base figure, taken from the first source that exists. A second job or a self-employed profit can be added on top.</p>
-      <h3>1. A payroll feed, when the package has one</h3>
-      <p>Plaid payroll and Equifax The Work Number are digital. The borrower, or the employer’s verification service, already confirmed the pay. The desk uses that feed and leaves uploaded paystubs out of the dollar amount.</p>
-      <p>From Plaid, the current regular-pay line is turned into a month. A monthly amount stays as printed. Weekly pay is multiplied by 52 and divided by 12. Biweekly pay is multiplied by 26 and divided by 12. From The Work Number, an active job’s annualized base pay is divided by 12.</p>
-      <p>That same feed also covers two document rules, when the settings allow it. The product may want a paystub from the last 30 days, and two years of W-2s. A payroll feed on the file satisfies both, which is why a package with a digital payroll feed and no uploaded stub can still qualify.</p>
-      <p>If the product names a relief program, and the name does not start with “None,” a payroll feed or an asset feed marks the worksheet eligible for that program. The name is recorded. It does not change the ratio.</p>
-      <h3>2. The latest paystub, when there is no payroll feed</h3>
-      <p>The model copies the current base, overtime, bonus, gross, and net. Year-to-date figures are left alone. Gross is converted to a month the same way as a feed.</p>
-      <p>A bonus or overtime line is left out of qualifying income when the stub calls it one-time, discretionary, or a spot bonus, or when that amount is not the same on every stub in the file. The worksheet still lists the excluded amount and the reason. Base pay stays in. If dropping that spike is what pushes the ratio over the cap, the rejection says so.</p>
-      <h3>3. Payroll deposits, on a bank-statement product</h3>
-      <p>Some products ask for statements and ask for neither paystubs nor W-2s. Income is then the average of the payroll deposits on the checking account. A deposit counts when the description looks like payroll or a direct deposit, the same description shows up in at least two different months, and it is not an internal transfer or a person-to-person payment such as Zelle, Venmo, or Cash App. Those phrases are the exclusion list in Settings. The kept deposits are summed and divided by the number of statement months.</p>
-      <h3>What can be added on top</h3>
-      <p>A W-2 from a second employer is added only when that employer appears in enough separate tax years. The product sets the number, often two. The wages for those years are averaged, then divided by 12. A single year is listed on the worksheet and left out of the income. If that exclusion is what pushes the ratio over the cap, the rejection says the seasonal history was too short.</p>
-      <p>When a borrower is marked self-employed, and a tax transcript has Schedule C net profit for two years, those two years are averaged and divided by 12. The transcript can be an uploaded page or a Halcyon feed.</p>
-      <div className="subcard">
-        <h3>Two official cases, so the source is visible</h3>
-        <p>TC01 has a Plaid payroll feed and no uploaded pages. Claire Bennett’s monthly regular pay is $11,200. The log says the document model was not asked to read a page. Debts of $340 plus housing of $2,748.38, divided by $11,200, is 27.57%.</p>
-        <p>TC02 is a bank-statement product. Six months of statements show twelve $2,890 payroll deposits. After transfers and a Zelle credit are removed, the average is $5,780 a month.</p>
-      </div>
+      <h2>How qualifying income is chosen</h2>
+      <p>
+        Qualifying income is the monthly amount the rules will use. It is the sum of the lines the engine marks included. The amount the borrower typed on the application is stored as stated income and is left out of that sum. Gross pay is used. Net pay, the amount after tax, is used only to look for a matching bank deposit.
+      </p>
+      <h3>One primary source</h3>
+      <p>The desk picks one primary source. A second source for the same job is stored so it can be compared. It is not stacked on top of the first.</p>
+      <ul>
+        <li>A Tier 1 payroll feed, when the package has one, supplies monthly base pay. Plaid uses the largest regular-pay amount. Equifax The Work Number uses the annual figure divided by 12. That feed can also satisfy the paystub-day and W-2-year gates when Settings allow it.</li>
+        <li>Otherwise the latest paystub’s current gross is converted by the frequency printed on it. Weekly is multiplied by 52 and divided by 12. Biweekly uses 26. Semimonthly is doubled. A figure already printed as annual is divided by 12. A one-time or unstable bonus or overtime is listed and left out. The full gross is kept on the worksheet as the figure that was not used. That is why TC05’s income is the base after the spike is removed.</li>
+        <li>On a bank-statement product, with no paystub window and no W-2 window, recurring payroll deposits are averaged across the statement months. A deposit counts when the description looks like payroll, a direct deposit, or an ACH credit, the same description appears in at least two months, and it is not a transfer. Zelle, Venmo, and similar person-to-person credits are left out, as are internal transfers and business-card settlements. TC02 is this path: the average of the clustered payroll deposits is the income, and the ratio then exceeds the cap.</li>
+      </ul>
+      <h3>What can be added after the primary source</h3>
+      <ul>
+        <li>A W-2 from a second employer is added when that employer appears in enough separate tax years. The product sets the number, often two. The primary employer’s W-2 is not added on top of that employer’s paystub or payroll feed. Seasonal income uses the uploaded W-2 pages. Wage rows inside a Halcyon feed are stored and left unused for this line.</li>
+        <li>Overtime, bonus, and commission need the history the product requires, often twelve months, before they count. A variable amount that is lower this year is sent to review as <code>REVIEW_DECLINING_VARIABLE_INCOME</code> rather than averaged upward.</li>
+        <li>When a borrower is marked self-employed and a transcript shows Schedule C net profit for two years, those two years are averaged and divided by 12 when the income is stable or rising. The transcript can be an uploaded page or a Halcyon feed. A drop from one year to the next is <code>REVIEW_DECLINING_SELF_EMPLOYMENT_INCOME</code>. A loss is <code>REVIEW_SELF_EMPLOYMENT_LOSS</code>. A single year is not averaged into qualifying income. Those files wait for a written cash-flow analysis.</li>
+        <li>An employment type outside W-2 wages and self-employment is <code>REVIEW_UNSUPPORTED_INCOME_TYPE</code>. The desk names it and waits.</li>
+      </ul>
+      <h3>When two sources disagree</h3>
+      <p>
+        The worksheet can hold a paystub, a W-2, a payroll feed, and a deposit average for the same person. When two of those differ by more than the lender’s tolerance, the file is held as <code>REVIEW_INCOME_SOURCES_DISAGREE</code>. The included line stays the one the primary-source rule chose. The comparison is what a person reads.
+      </p>
+      <h3>A number the page prints is copied</h3>
+      <p>
+        Current earnings, year-to-date base, W-2 box 1, and Schedule C net profit are taken from the page or the feed. The engine converts a frequency and averages years. It does not invent a figure that the page left blank, and it does not replace a printed total that fails the ledger.
+      </p>
     </>
   );
 }
@@ -213,19 +222,41 @@ function Dti() {
     <>
       <h2>How DTI and cash to close are calculated</h2>
       <p className="formula">(monthly debts + housing payment) ÷ qualifying income</p>
-      <p>The result is turned into a percent and rounded half-up, to the number of decimal places in Settings. It is then compared with the cap on the product. Over the cap, the loan is rejected.</p>
+      <p>
+        The result is a percent, rounded half-up to the decimal places in Settings, and compared with the cap on the product. In this book the two conventional 30-year products cap DTI at 40%, HomeReady at 45%, and the six-month bank-statement product at 43%. Those are the values the tests expect. Over the cap, the loan is declined. The reason says whether a removed spike or a seasonal year that could not count is what pushed it over. A file with no usable income and missing documents is paused for those documents. It is not declined for DTI.
+      </p>
       <h3>The housing payment</h3>
-      <p>This is the total PITI on the loan terms: principal and interest, taxes, insurance, and HOA, already added into one total. The division uses that total.</p>
+      <p>
+        Housing is the proposed monthly PITI on the loan: principal and interest, property tax, insurance, and any association dues, already totaled on the package. The desk uses that total. It does not re-amortize the note.
+      </p>
       <h3>The debts</h3>
-      <p>Start with the credit report. Each tradeline belongs to an applicant. A primary borrower or a co-borrower adds their monthly payment. A non-borrowing spouse’s tradeline is listed on the worksheet and left out of the total. A report with no tradelines is complete. Debts then start at zero.</p>
-      <p>Bank statements can add a payment the credit report missed. The desk looks for a debit with the same payee and the same amount in at least two different months. If a borrower’s tradeline already has that creditor and that payment, it is not added again. Groceries, utilities, and rent are skipped. The payment that remains is an undisclosed debt, and it is included in the ratio. A file that still qualifies after that inclusion says so in the reason.</p>
-      <div className="subcard">
-        <h3>TC01, line by line</h3>
-        <p>Income is $11,200 from the Plaid payroll feed. The only tradeline is Honda Finance at $340. Housing is $2,748.38. (340 + 2,748.38) ÷ 11,200 = 27.57%. The conventional product’s cap is 40%, so DTI passes. The log writes those three inputs on the DTI line.</p>
-      </div>
-      <h3>Cash to close, after DTI has passed</h3>
-      <p>Cash needed is the purchase price minus the loan amount. Estimated closing costs are added when that setting is on. For TC01 that is (450,000 − 360,000) + 9,000 = $99,000.</p>
-      <p>Cash on hand is the latest ending balance of each checking, savings, or brokerage account owned by a borrower. A 401(k), IRA, CD, or money market is left out. When a Plaid asset feed is on the package, its current balances are used instead of statement ending balances. They are not added on top of the statements. TC01’s feed has $34,500 in checking and $98,000 in brokerage, $132,500 altogether, which covers the $99,000. A file that passes DTI and is still short of cash is rejected for cash to close.</p>
+      <p>
+        Debts start from the credit report that arrived with the package. This desk does not order a bureau pull. Each tradeline is one account the origination system already received.
+      </p>
+      <ul>
+        <li>A primary borrower or a co-borrower adds their tradeline’s monthly payment. The unpaid balance is stored and is left out of the ratio. The ratio uses the payment.</li>
+        <li>A non-borrowing spouse’s tradeline is listed in the excluded ids and left out of the ratio. TC07 is that case: the spouse’s $450 stays off the debts, and the loan qualifies.</li>
+        <li>A report with no tradelines is treated as a complete report whose bureau debts are zero. Several official packages are built that way. A live tri-merge is rarely empty, and a person would still look at a thin file. The empty list is the rule this desk applies.</li>
+        <li>On a refinance, a mortgage tradeline is skipped so the old housing payment is not counted again on top of the new PITI.</li>
+        <li>The representative credit score, the bureau name, and the pull date are stored on the package. No cutoff reads the score. Eligibility and pricing that depend on the score happen upstream of this desk.</li>
+      </ul>
+      <h3>Debts the statements find later</h3>
+      <p>After the tradelines are added, the bank statements are scanned for a loan payment the report did not list.</p>
+      <ul>
+        <li>The row has to be money going out, and the reader has to have labeled it a debt payment: a mortgage, an auto loan, a student loan, or a card.</li>
+        <li>Groceries, utilities, subscriptions, and rent are left out even when they repeat.</li>
+        <li>The same payee and the same amount have to show up in at least two different months. That floor is <code>recurring_debt_min_months</code> in Settings, and it is 2.</li>
+        <li>A payee and amount already on that borrower’s tradelines are skipped, so a Honda payment on the credit report is not counted twice.</li>
+        <li>Each match is written as a detected undisclosed debt and added to the monthly debts. TC12 adds $410 this way. DTI becomes 39.70%, still inside the cap, and the reason is <code>PASS_WITH_UNDISCLOSED_DEBT_INCLUDED</code>.</li>
+      </ul>
+      <h3>Cash to close</h3>
+      <ul>
+        <li>Cash needed is the purchase price minus the loan amount, plus estimated closing costs when that setting is on. TC01’s cash to close is $99,000 on that formula.</li>
+        <li>Cash on hand is the latest ending balance of each checking, savings, or brokerage account owned by a borrower. A 401(k), IRA, certificate of deposit, or money market is left out.</li>
+        <li>When a Plaid asset feed is on the package, its balances are used in place of the statement balances. The two are not added together.</li>
+        <li>The holder on the statement has to be a borrower. A non-borrowing spouse’s account is left out of the cash.</li>
+        <li>This check runs after DTI has passed. A file that is already over the ratio is declined for DTI and is not also declined for cash.</li>
+      </ul>
     </>
   );
 }
@@ -233,34 +264,56 @@ function Dti() {
 function Documents() {
   return (
     <>
-      <h2>How a document is read, and what is taken from it</h2>
-      <p>Uploaded pages are evidence. The model’s job is to copy what is printed into a fixed set of fields, and to say in two or three sentences what the page is and which figures it copied. Those sentences are the “Model thinking” lines in the run log.</p>
-      <p>A dollar figure is kept only when that exact amount is printed on the page. A W-2 year and EIN have to appear on the page as well. A figure the model invents is discarded, and the page is treated as unreadable. The model is instructed to leave an ending balance alone when the rows do not add up to it. That copied total is what the ledger check on the Decision path compares, and a miss of more than a penny rejects the file.</p>
-      <h3>Before the model sees the page</h3>
-      <p>A JPEG or PNG is scored from its shorter side and from how much detail is in the file. A HEIC or TIFF is converted to JPEG first, then scored the same way. Tesseract.js then reads the words, and its confidence can only lower that score. The default floor is 0.90. Under the floor, the model may still describe the page, and that description stays in the log, but the figures are not used and the file is sent back for a clearer copy. The official suite includes a small credit-union photo that fails this check.</p>
-      <p>A PDF that already contains words is read from that text layer, so the figures stay exact. A PDF with no text layer, a scan, is rendered to a JPEG and put through the same photo gate. A Word document (.docx) is read from the document itself. A picture embedded in it is scored as a photo, and its words are added only when it clears the floor. A file over the page limit or the byte limit is not sent to the model at all. Both limits are in Settings.</p>
+      <h2>How a document is read</h2>
+      <p>
+        Uploaded pages are evidence. docintel copies what is printed and keeps the page and the box each figure came from. A figure it cannot find is left blank. The engine then decides. The label someone picked when they uploaded the file is a hint. The type used in the math comes from the content.
+      </p>
+      <h3>File types</h3>
+      <ul>
+        <li>A PDF that already contains words is read from that text layer, so the figures stay exact. Field confidence on those figures is 100. A digital PDF does not get a photo score, because there is no picture to score.</li>
+        <li>A PDF with no text layer is rendered and read with Tesseract. That program has to be installed on this computer. Each word carries the OCR confidence, and that becomes the field score.</li>
+        <li>One PDF may hold several documents. They are split, and each piece is read on its own. The package can also point at a page range inside a combined file.</li>
+        <li>A Word file (.docx) is read as document text. An old .doc file is refused.</li>
+        <li>JPEG and PNG are photos. TIFF and iPhone HEIC or HEIF are converted on this computer and then read as photos. A photo is scored from its size and how much detail is in the file. When Tesseract can read it, a weak OCR score can only lower that number. A score under the floor, 0.90 unless Settings change it, sends the file back for a clearer copy with <code>ERR_LOW_OCR_CONFIDENCE_RESCAN_REQUIRED</code>. No figures are guessed from a page under that floor.</li>
+        <li>WebP, GIF, and a spreadsheet are outside the set the desk accepts.</li>
+      </ul>
+      <h3>A zip</h3>
+      <p>A zip is one upload. The desk unpacks it on this machine, then reads each file for what it is. On Test cases and on Cases, the zip row lists the names inside without unpacking them for display. The engine log names each file as it is opened.</p>
+      <ul>
+        <li>A path that tries to leave the folder, including <code>..</code>, an absolute path, or a drive letter, is refused. Folders inside the zip are flattened into safe file names.</li>
+        <li>The unpack stops at a file count and a total size. An entry that expands to more than 100 times its compressed size is refused.</li>
+        <li>A zip inside the zip is left closed, and the log says so. A password-protected zip is left closed.</li>
+        <li>System junk such as <code>.DS_Store</code> is skipped. A file type the desk does not read is held by name.</li>
+      </ul>
       <div className="grid cols-2">
         <div className="subcard">
           <h3>Bank statement</h3>
-          <p>The model copies the account holder, the account, the month, the account type, the beginning balance, total credits, total debits, the ending balance, and every dated row. A credit stays positive. A debit stays negative.</p>
-          <p>Those rows feed the ledger check, the deposit average on a bank-statement product, the comparison with a paystub’s net pay, a recurring debit that is missing from the credit report, and the latest ending balance used as cash.</p>
+          <p>The reader copies the holder, the account, the month, the beginning and ending balances, and every dated row. Those rows feed five later steps:</p>
+          <ul>
+            <li>The ledger: beginning plus credits minus debits against the printed ending balance.</li>
+            <li>The deposit average, on a bank-statement product.</li>
+            <li>The comparison of a paystub’s net pay with a payroll deposit.</li>
+            <li>A recurring loan payment missing from the credit report.</li>
+            <li>The latest ending balance used as cash, when no asset feed replaces it.</li>
+          </ul>
         </div>
         <div className="subcard">
-          <h3>Paystub</h3>
-          <p>The model copies the employee, the employer, the pay date, and how often they are paid. It copies the current base, overtime, bonus, gross, and net. It marks the stub when the page mentions a one-time, discretionary, or spot bonus, even if that current bonus is zero.</p>
-          <p>With no payroll feed, this gross becomes the monthly income. The net is the figure compared with a payroll deposit on the statements.</p>
-        </div>
-        <div className="subcard">
-          <h3>W-2</h3>
-          <p>The model copies the tax year, the EIN, the employer, the employee, box 1 wages, and any box 14 or seasonal note printed on the form.</p>
-          <p>A second employer is added to income only after that employer shows up in enough separate years. The primary job’s W-2 is not stacked on top of a payroll feed or a paystub for the same employer.</p>
-        </div>
-        <div className="subcard">
-          <h3>Tax transcript</h3>
-          <p>The model copies the tax year and the Schedule C net profit or loss, including zero. A Halcyon feed carries the same Schedule C figure in JSON, so no page has to be read.</p>
-          <p>This is used when a borrower is self-employed and two years are present. The two most recent years are averaged, then divided by 12.</p>
+          <h3>Paystub, W-2, and transcript</h3>
+          <ul>
+            <li>A paystub supplies the employee, the employer, the pay date, the frequency, current earnings, and year-to-date base when it is printed.</li>
+            <li>A W-2 supplies the year, the employer identification number, the employer, and box 1 wages.</li>
+            <li>A transcript supplies the tax year, wages when they are printed, and Schedule C net profit or loss.</li>
+          </ul>
         </div>
       </div>
+      <h3>What the reader checks on the page itself</h3>
+      <ul>
+        <li>A statement’s rows are added and compared with the printed ending balance. The comparison is exact to a penny. A mismatch is kept, and the engine declines the file.</li>
+        <li>Rotated watermark letters, such as the “SPECIMEN” mark on the sample statements, are dropped when the character is rotated. Upright statement text is kept.</li>
+        <li>A line with words and no date, sitting under a transaction, is treated as the rest of that description.</li>
+        <li>Handwriting is detected and held. Code does not read handwriting into income. With the model fallback on, a vision model may propose figures, every figure still has to be found in the scanned words, and a person confirms them.</li>
+        <li>The same bytes sent twice, including the same page range, are read once.</li>
+      </ul>
     </>
   );
 }
@@ -269,66 +322,52 @@ function Technology() {
   return (
     <>
       <h2>What does the work at each step</h2>
-      <p><Link href="/guidelines">Guidelines</Link> hold the windows and the DTI cap. <Link href="/settings">Settings</Link> hold the confidence floor, the tolerances, which deposit phrases are ignored, and which account types count as cash.</p>
-      <h3>Code, then the model, then code</h3>
-      <p>A Tier 2 page is handled in three passes so the model can copy a page it has never seen, and still cannot qualify or reject the loan.</p>
-      <p>Code goes first. The package is checked, the product is looked up, and the file is sorted. A photo is scored. A HEIC or TIFF is converted to JPEG before that score. A PDF with embedded words keeps those words. A PDF without them is rendered to a JPEG and scored. A Word document is read as text, and a picture inside it is scored as a photo. Keywords in the resulting text pick a fixed JSON shape. On a statement, the number of transactions is fixed to the number of dates on the page. The model’s temperature is 0, so it copies rather than samples.</p>
-      <p>The model is the middle pass. It fills that shape: the figures, the document type, and two or three sentences of explanation. The shape has no field for an outcome, a ratio, or a reason code. Those sentences are written into the log. The engine does not read them back as a decision.</p>
-      <p>Code goes last. A kept dollar amount has to appear on the page, and a W-2 year and EIN have to appear as printed. A figure that fails that check is discarded and the page is sent back. A photo under the confidence floor can still be described, and those figures are dropped before income or DTI. The ledger, the monthly conversion, the debts, the ratio, and cash to close are ordinary arithmetic after that. A digital feed never goes through the model at all. The Gaps tab is where that last check still lets a copied field through.</p>
+      <p>
+        <Link href="/guidelines">Guidelines</Link> hold the windows, the history requirements, and the DTI cap for each investor and product. <Link href="/settings">Settings</Link> hold the confidence floor, the review thresholds, the tolerances, which deposit phrases are ignored, and which account types count as cash. Both are JSON on this desk. Changing a setting changes the next run. It does not rewrite a worksheet already stored.
+      </p>
+      <h3>Code, then a reader, then code</h3>
+      <p>
+        The decision stays in the engine. That is the point of the split. A model is good at proposing what a messy page says. It is a poor place to hide the rule that approves a loan, because a model can be persuaded, can drift between runs, and can fill in a number that was never printed. So the model sits in the middle, optional, and both sides of it are code that can be tested.
+      </p>
+      <ul>
+        <li>The first code is the engine. It validates the package, selects the guideline, reads Tier 1 JSON, chooses which documents matter, and later performs every calculation. Its output is the worksheet schema: outcome, reason, income lines, debts, assets, excluded tradelines, discovered debts, missing documents, queues, and the trace.</li>
+        <li>The reader is docintel, a Python program on this machine. It proposes figures and attaches the page and the box. It also runs self-checks and returns a document-type confidence. The engine accepts a figure when the reading is usable and the photo floor, when there is a photo, has passed.</li>
+        <li>The model is off unless <code>LENDARCH_LLM_FALLBACK</code> is set. When it is on, Qwen through Ollama is tried first, then the built-in Qwen2.5-3B running in this process. Weights for the built-in model live under <code>models/</code> on this computer. Temperature is 0. The reply is constrained to a JSON grammar whose schema has fields for copied figures and no field for an outcome, a DTI, or a reason. A copied dollar that does not appear in the recovered text is dropped. Handwriting can use a vision model, and that reading is still capped and sent to a person.</li>
+        <li>The last code is the engine again. Ledger math, frequency conversion, averaging, DTI, and cash to close are ordinary arithmetic, written into the trace as the exact steps. There is no confidence percent on the division. The inputs carry the confidence. The arithmetic is exact.</li>
+        <li>After the worksheet exists, the same local models may write the plain-English summary and answer “Ask about this decision.” Those answers are grounded on the worksheet. A sentence that invents a figure the worksheet does not contain is rejected. The loan result stays as the engine wrote it.</li>
+      </ul>
+      <h3>The three scores, and what they are allowed to do</h3>
+      <ul>
+        <li>Field, document, and decision confidence are three numbers. They are never folded into one score that approves or declines.</li>
+        <li>Validation is separate: the ledger, the name match, the employer match, the transcript match. A failed validation is a reason code.</li>
+        <li>Rule compliance is separate again: the product cap, the history windows, cash to close. That is the outcome.</li>
+        <li>Settings can say “hold a document under this document confidence” or “hold an approval under this decision confidence” or “hold a DTI this close to the cap.” With those off, the scores are explanatory. With them on, the file is paused for a person and the underlying math is still on the worksheet.</li>
+      </ul>
       <table>
         <thead>
-          <tr>
-            <th>Step</th>
-            <th>What does it</th>
-          </tr>
+          <tr><th>Step</th><th>What does it</th></tr>
         </thead>
         <tbody>
-          <tr>
-            <td>Check the package</td>
-            <td>The loan-package schema. A package that does not match is refused before a worksheet is written.</td>
-          </tr>
-          <tr>
-            <td>Choose the rules</td>
-            <td>Two JSON files on this desk, checked every time they are read or saved: the guideline book and the runtime settings.</td>
-          </tr>
-          <tr>
-            <td>Read a digital feed</td>
-            <td>The engine reads the provider JSON directly. Plaid payroll, Plaid assets, Equifax The Work Number, and Halcyon tax transcripts. No model.</td>
-          </tr>
-          <tr>
-            <td>Score a photo</td>
-            <td>A size and detail check, then Tesseract.js for the words. The recognizer can lower the score. It cannot raise a blurry photo over the floor.</td>
-          </tr>
-          <tr>
-            <td>Read a digital PDF</td>
-            <td>The text layer already in the file. This is a decode step. The pages are not photographed.</td>
-          </tr>
-          <tr>
-            <td>Read a scanned PDF</td>
-            <td>MuPDF renders each page to a JPEG when the text layer is empty. That JPEG then takes the photo gate above.</td>
-          </tr>
-          <tr>
-            <td>Read a Word document</td>
-            <td>Mammoth reads the .docx text. An embedded JPEG, PNG, HEIC, or TIFF is scored as a photo, and its words are added only when it clears the floor.</td>
-          </tr>
-          <tr>
-            <td>Read a HEIC or TIFF</td>
-            <td>Converted to JPEG, then scored with the photo gate. HEIC uses heic-convert. TIFF uses sharp.</td>
-          </tr>
-          <tr>
-            <td>Copy the figures</td>
-            <td>Qwen2.5-3B-Instruct, in a Q4 size, running locally through llama.cpp on whatever machine is running this folder. It uses the GPU when the machine has one. Temperature is 0, and the answer has to fit a fixed JSON shape, so the same page text is read the same way. The first run downloads the weights into <code>models/</code>, about 2.1 GB. This is not a cloud API.</td>
-          </tr>
-          <tr>
-            <td>Ledger, income, DTI, cash</td>
-            <td>The engine. Addition, the monthly conversion, the ratio, and the comparisons with the cap and with cash to close. The model does not calculate these.</td>
-          </tr>
-          <tr>
-            <td>Show the run</td>
-            <td>The Next.js desk. On the official suite the log grows while the case is still going, including the model’s sentences for the page it is on.</td>
-          </tr>
+          <tr><td>Check the package</td><td>The loan-package schema, in code, before any page is opened.</td></tr>
+          <tr><td>Choose the rules</td><td>The guideline book and the runtime settings, both JSON on this desk.</td></tr>
+          <tr><td>Read a digital feed</td><td>The engine reads the provider JSON directly. Plaid, Equifax, and Halcyon never go through the page reader or the model.</td></tr>
+          <tr><td>Read a digital PDF</td><td>pdfplumber reads the text layer, with the position of each word. Figures from this path score 100.</td></tr>
+          <tr><td>Read a scan or photo</td><td>The page is rendered, then Tesseract reads the words. A photo under the floor is held. The OCR score becomes the field confidence.</td></tr>
+          <tr><td>Read a Word file</td><td>python-docx reads the .docx. An old .doc is refused.</td></tr>
+          <tr><td>Read a HEIC or TIFF</td><td>Converted on this machine, then read as a photo and scored.</td></tr>
+          <tr><td>Open a zip</td><td>Python’s zip reader, with the size, count, path, and expansion limits. Each file inside is read on its own.</td></tr>
+          <tr><td>Optional model</td><td>Qwen on this computer, only for a page docintel refused when the fallback is on, and later for the summary and questions. Temperature stays at 0. A copied dollar has to appear on the page.</td></tr>
+          <tr><td>Ledger, income, DTI, cash</td><td>The engine. The trace shows the arithmetic. The model does not calculate these, and its schema cannot return them.</td></tr>
+          <tr><td>Plain-English report</td><td>Reason text and queue names are code. A model summary, when asked, is checked against that worksheet.</td></tr>
         </tbody>
       </table>
+      <h3>What stays on this computer</h3>
+      <ul>
+        <li>The page reader, the OCR program, the Word reader, and the zip unpacker run locally.</li>
+        <li>The optional model runs locally. The first time the built-in model is used, its weights are downloaded into <code>models/</code> and then reused. A run with the fallback off never loads that model.</li>
+        <li>Test packages, guidelines, and settings are files in this project. The engine refuses a document path that leaves the project directory.</li>
+        <li>The desk does not call Equifax, Experian, TransUnion, or an appraisal or title service. Those results, when the scenario includes them, are already inside the package someone posted.</li>
+      </ul>
     </>
   );
 }
@@ -336,22 +375,58 @@ function Technology() {
 function Gaps() {
   return (
     <>
-      <h2>What this desk does not yet pin down</h2>
-      <p>The decision itself stays in code. These are the places where a copied field is still trusted, or where a check the worksheet sounds like it ran was never performed.</p>
-      <h3>Fields the model can still move</h3>
-      <p>Dollar amounts are checked against the page. Several fields that change the math are not.</p>
-      <p>The one-time flag is a yes or no from the model. When it is yes, bonus and overtime leave qualifying income. Nothing checks that the stub actually says one-time, discretionary, or spot. Pay frequency, the pay date, the account holder, and the account type (checking, savings, or other) are also taken as copied. Frequency is what turns a stub into a monthly figure. The pay date is the freshness window. The holder and the account type decide whose cash counts.</p>
-      <p>A transaction amount has to be printed. The description does not, and the sign is checked as an absolute value, so a credit and a debit of the same dollars both pass. Descriptions are how the engine tells payroll from Zelle and how it finds a recurring debit the credit report missed.</p>
-      <p>A pay figure of zero skips the “must be printed” check, so a bonus that is really on the stub can be copied as zero and disappear. The amount check is also a substring: it looks for <code>90.00</code> anywhere in the page, and the printed amount <code>6090.00</code> contains <code>90.00</code>, so a made-up $90 can survive. The model is shown the first 12,000 characters of the page, so a long statement can be cut off before the later rows.</p>
+      <h2>What is still open</h2>
+      <p>
+        The decision stays in code, and the official twelve cases still have to match their published answers. The list below is what a copied field is still trusted for, what a rulebook item only partly covers, and what this desk never tries to do. A gap here is a limit of the current system, written so a reader can see it before treating a worksheet as a full credit decision.
+      </p>
       <h3>Pages and file types</h3>
-      <p>JPEG, PNG, HEIC, TIFF, a digital PDF, a scanned PDF, and a .docx are read. The model still sees recovered text, not the picture. A WebP, a GIF, an old .doc file, and a password-protected PDF are not read. A HEIC or TIFF that the converter cannot open is sent back the same way.</p>
-      <p>A rendered scan is a new JPEG, and the photo floor measures that JPEG. A very small or blurry render still stops the file. A clean page saved as a highly compressed image can also fall under the bytes-per-pixel part of the floor. Several scanned pages are handed to the model as one block of text, so a file that is really many statements is still one reading.</p>
-      <p>Inside a Word document, an embedded picture that misses the floor is left out when the document already has text. If the document is only that picture, the file is held. A picture in some other format, such as a Windows metafile, is left out.</p>
-      <h3>Checks it does not run</h3>
-      <p>The credit score, the income the borrower typed, and the assets they typed stay on the package. None of them is compared with a cutoff or with the verified figures. The number the model reports as its own confidence is logged. The floor that stops a file is the photo score computed in code.</p>
-      <p>A Halcyon feed’s Schedule C net is used for a self-employed borrower. The W-2 wage rows in that same feed are stored and then ignored. Seasonal income comes from uploaded W-2 pages. The employee name on a W-2 or a paystub is not matched to a borrower before the wages count. Asset balances are matched: the holder has to be a borrowing applicant.</p>
-      <p>A paystub whose net matches no payroll deposit is recorded as <code>ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH</code>. That flag alone does not reject the file. The rejection in the official tampered case is the broken ledger, and the paystub mismatch is listed beside it. A stub that disagrees with a deposit, on a statement that still adds up, continues through income and DTI.</p>
-      <p>The desk decides from the package it was given. It does not pull a credit report, order an appraisal, or run a title search, and it does not score identity fraud. A tradeline, a feed, or a page is used as it arrived.</p>
+      <ul>
+        <li>PDF, .docx, JPEG, PNG, TIFF, HEIC, HEIF, and a zip of those are read. WebP, GIF, a spreadsheet, and an old .doc are not.</li>
+        <li>A password-protected PDF or zip is not opened. The log says the file was held.</li>
+        <li>A zip inside a zip is left closed. Nested archives have to be unpacked by the sender.</li>
+        <li>A scan or photo needs Tesseract OCR 5 installed on this computer. Without that program, a text PDF still reads, and a low-quality photo can still be held by the photo score, but a scan that depends on OCR cannot be read.</li>
+        <li>The optional model, when it is used on a normal page, sees the words already recovered. It does not get a second look at the pixels unless the handwriting path calls a vision model.</li>
+        <li>A blurry photo under the floor is held. The desk asks for a clearer copy. It does not guess the dollars.</li>
+        <li>A combined PDF is split when the reader can see the boundaries. A page that mixes two documents without a clear break can be read as one.</li>
+      </ul>
+      <h3>Income rules still open</h3>
+      <ul>
+        <li>Self-employment exceptions that need an ownership percent, the age of the business, or a Form 1084 cash-flow worksheet are not calculated. Two stable or rising Schedule C years are averaged. A decline, a loss, or a single year waits for a person.</li>
+        <li>The 25% ownership test and personally obligated business debt need data the package does not carry.</li>
+        <li>Seasonal unemployment benefits are not a document type. Seasonal income that does count is a second employer’s W-2 across the required number of years.</li>
+        <li>The seasonal average uses the two-year W-2 history. A 36-month formula that folds in year-to-date is not applied, because the rulebook leaves that denominator unconfirmed.</li>
+        <li>Employment start and end dates are not on the package, so a gap of more than a month in the last year is not computed from a résumé. A missing payroll month inside the statement window can still raise <code>REVIEW_DEPOSIT_PATTERN_GAP</code>.</li>
+        <li>A verbal verification of employment and Form 1005 are not data sources here.</li>
+        <li>A future pay raise, or a pay cut that has been announced and has not hit a stub yet, needs the employer’s terms. The year-to-date check catches a stub that already disagrees with the rate.</li>
+        <li>Temporary leave income needs leave dates and reserves. It is outside the current rules.</li>
+        <li>Leaving out a one-time life event that is not a labeled spike is left to a person. The engine removes a bonus or overtime spike it can see on the stub.</li>
+        <li>Loan purpose and occupancy are stored. They are not separate keys in the guideline book, so a second home and a primary home use the same product rules.</li>
+        <li>Stated income and stated assets from the application are stored and are never the qualifying figures.</li>
+      </ul>
+      <h3>Credit, cash, and identity</h3>
+      <ul>
+        <li>The representative credit score is stored and is not a cutoff. A real eligibility or pricing rule that depends on the score is not applied here.</li>
+        <li>An empty tradeline list is treated as zero bureau debt. That matches the official packages that have no tradelines. It is a thin-file shortcut a live credit desk would still review.</li>
+        <li>The unpaid balance on a tradeline is stored. DTI uses the monthly payment. A payment the bureau left blank is not imputed from the balance.</li>
+        <li>The desk does not pull a credit report, order an appraisal, or run a title search. It decides from the package it was given.</li>
+        <li>Identity checks are the ones on the worksheet: the name on an income document, the statement holder, the employer, and the W-2 against the transcript. There is no separate identity-fraud score, device check, or synthetic-identity model.</li>
+        <li>Social Security numbers are not matched beyond the last four digits stored on the applicant. The reader is not asked to harvest a full number from a page.</li>
+      </ul>
+      <h3>Where the written rulebook and the tests disagree</h3>
+      <p>When those two sources disagree, the engine keeps the answer the official tests publish, and the report still says what happened.</p>
+      <ul>
+        <li>Freddie Mac rules in the consolidated rulebook are marked unconfirmed and would send every Freddie Mac loan to review. TC07 and the Freddie Mac extended case expect an automatic decision, so this desk uses the test values. A live Freddie Mac guide still has to be verified.</li>
+        <li>A suspicious-document note in the rulebook is a review, not proof of fraud. The sponsor’s tampered statement expects a decline when the ledger does not add up, and the engine declines it. The worksheet says the file needs investigation.</li>
+        <li>An unreadable page in the rulebook is a human stop. The official photo case expects a request for a clearer copy, and the engine sends the file back for that rescan.</li>
+        <li>The DTI caps in the book (40% on the conventional 30-year products, 45% on HomeReady, 43% on the bank-statement product) are the sponsor’s test values. This desk enforces those numbers. A published agency limit can differ and would be a guideline change.</li>
+      </ul>
+      <h3>What the prototype leaves to a person on purpose</h3>
+      <ul>
+        <li>Any <code>REVIEW_</code> code. The worksheet names the conflict and the queue. It does not invent a resolution.</li>
+        <li>A model-read scan, handwriting, and a document under a confidence threshold the lender turned on.</li>
+        <li>Professional sign-off before a worksheet is treated as policy. The report is explicit that this is a prototype.</li>
+        <li>Large deposits that need a paper trail before closing stay on the Closing queue. The desk can flag them. It does not collect the gift letter or the bill of sale.</li>
+      </ul>
     </>
   );
 }

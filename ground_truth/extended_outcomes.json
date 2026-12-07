@@ -1,0 +1,162 @@
+{
+  "X01_nonqm_layout_A_northwind_qualifies": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_BANK_STATEMENT_CLUSTERING",
+    "gross_monthly_qualifying_income": 5459.69,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 32.0,
+    "notes": "Layout A (separate withdrawal/deposit columns). Qualifies at about 32% DTI."
+  },
+  "X02_nonqm_layout_B_credit_union_two_accounts": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_BANK_STATEMENT_CLUSTERING",
+    "gross_monthly_qualifying_income": 5209.75,
+    "verified_liquid_assets": 32188.61,
+    "required_cash_to_close": 16094.31,
+    "dti_percent": 36.0,
+    "notes": "Layout B: savings and checking in one statement. Internal transfers between them are not income; both balances count as assets."
+  },
+  "X03_nonqm_layout_D_legacy_dti_fail": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_DTI_EXCEEDED",
+    "gross_monthly_qualifying_income": 4130.25,
+    "verified_liquid_assets": 8357.6,
+    "required_cash_to_close": 4178.8,
+    "dti_percent": 47.5,
+    "notes": "Layout D: legacy mainframe, MMM DD dates, trailing-minus negatives. DTI about 47.5% is over the 43% cap."
+  },
+  "X04_nonqm_scan_unverifiable_held": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_LOW_OCR_CONFIDENCE_RESCAN_REQUIRED",
+    "notes": "The July statement is a 150-200 dpi scan whose rows do not reconcile after OCR. The engine must not guess figures; it asks for a better copy."
+  },
+  "X05_nonqm_clean_scan_accepted": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_BANK_STATEMENT_CLUSTERING",
+    "gross_monthly_qualifying_income": 5459.69,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 32.0,
+    "notes": "Same borrower as X01 with the August statement scanned. The scan reconciles, so the result equals X01."
+  },
+  "X06_nonqm_missing_july_gap": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_NON_CONTIGUOUS_STATEMENT_GAP",
+    "notes": "July is missing from six months, so the window is not contiguous."
+  },
+  "X07_fannie_salaried_qualifies": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gross_monthly_qualifying_income": 5633.33,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 33.0,
+    "notes": "Salaried, biweekly. Paystub + 2 W-2s + 2 statements. Base x 26 / 12; Fannie cap 40%."
+  },
+  "X08_fannie_overtime_short_history_excluded": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gross_monthly_qualifying_income": 5200.0,
+    "verified_liquid_assets": 32188.61,
+    "required_cash_to_close": 16094.31,
+    "dti_percent": 38.0,
+    "notes": "Overtime appears only in 2026 year-to-date (11 months). Fannie B3-3.3-02 needs 12, so it is excluded. PITI was set so DTI is 38% on base pay alone; counting the overtime would have hidden nothing here, but the income must equal base only."
+  },
+  "X09_fannie_overtime_two_year_history_counted": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gross_monthly_qualifying_income": 6090.58,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 36.0,
+    "notes": "Overtime has 11 months YTD plus the 2025 W-2 box 14 ($7,800): 23 months, so it is averaged and counted."
+  },
+  "X10_fannie_stale_paystub_vs_application_date": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_INSUFFICIENT_DOCUMENTATION",
+    "notes": "Paystub dated 2026-10-16 is 46 days before the 2026-12-01 application date (Fannie B3-3.2-01 allows 30)."
+  },
+  "X11_paystub_w2_employer_conflict_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_PAYSTUB_W2_CONFLICT",
+    "notes": "The paystub employer is not on either W-2. Rulebook table 13: route to an underwriter."
+  },
+  "X12_freddie_salaried_dti_over_cap": {
+    "outcome": "REJECTED",
+    "reason_code": "FAIL_DTI_EXCEEDED",
+    "gross_monthly_qualifying_income": 4983.33,
+    "verified_liquid_assets": 8357.6,
+    "required_cash_to_close": 4178.8,
+    "dti_percent": 41.5,
+    "notes": "Freddie Mac conventional, DTI 41.5% is over the 40% cap in the guideline file."
+  },
+  "X17_fannie_overtime_declining_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_DECLINING_VARIABLE_INCOME",
+    "notes": "Rulebook test 3. Overtime is $300/month this year against $650/month last year (54% lower). Stabilization is an underwriter's call (FNMA-ADDON-001), so the file goes to review."
+  },
+  "X18_fannie_ytd_base_below_rate_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_YTD_BASE_INCONSISTENT",
+    "notes": "Rulebook test 6. YTD base is 60% of the stated rate x months worked. FNMA-FIX-001 requires consistency."
+  },
+  "X19_paystub_name_not_a_borrower_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_BORROWER_IDENTITY_MISMATCH",
+    "notes": "Rulebook section 6: the paystub is in a name that is not a borrower on the application."
+  },
+  "X20_biweekly_stubs_21_days_apart_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_PAY_FREQUENCY_CONFLICT",
+    "notes": "Rulebook section 6: two BIWEEKLY stubs 21 days apart do not fit the printed frequency."
+  },
+  "X21_w2_vs_irs_transcript_mismatch_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_W2_TRANSCRIPT_MISMATCH",
+    "notes": "Rulebook test 14. Single filer; the 2025 transcript shows $9,500 more wages than the W-2."
+  },
+  "X23_unsupported_income_type_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_UNSUPPORTED_INCOME_TYPE",
+    "notes": "Rulebook test 17. Military income is outside the MVP scope and is not calculated automatically."
+  },
+  "X24_two_biweekly_stubs_and_matching_transcript_qualify": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gross_monthly_qualifying_income": 5633.33,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 33.0,
+    "notes": "Control case for the new checks: consecutive biweekly stubs 14 days apart, YTD consistent, transcript equals the W-2, names match. Same answer as X07."
+  },
+  "X13_self_employed_rising_schedule_c_averaged": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_STRAIGHT_THROUGH",
+    "gross_monthly_qualifying_income": 7500.0,
+    "verified_liquid_assets": 14050.14,
+    "required_cash_to_close": 7025.07,
+    "dti_percent": 34.0,
+    "notes": "Schedule C rose from $84,000 to $96,000, so the two years are averaged: $7,500 a month."
+  },
+  "X14_self_employed_declining_schedule_c_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_DECLINING_SELF_EMPLOYMENT_INCOME",
+    "notes": "Schedule C fell 25%. Rulebook 3.6: no automatic averaging; route for a written cash-flow analysis."
+  },
+  "X15_self_employed_one_year_only": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_INSUFFICIENT_DOCUMENTATION",
+    "notes": "Only one year of Schedule C. Fannie B3-3.5-01 expects two years; ask for the missing year."
+  },
+  "X22_self_employed_business_loss_review": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "REVIEW_SELF_EMPLOYMENT_LOSS",
+    "notes": "Rulebook test 13. 2025 Schedule C is a $12,000 loss. Losses need an underwriter's cash-flow analysis."
+  },
+  "X16_business_statements_only_not_income": {
+    "outcome": "INCOMPLETE_REQUEST_DOCS",
+    "reason_code": "ERR_INSUFFICIENT_DOCUMENTATION",
+    "notes": "Only business-account statements in another name. No paystub or W-2, so conventional income cannot be documented; card settlements are business receipts, never borrower income (rulebook table 2)."
+  }
+}

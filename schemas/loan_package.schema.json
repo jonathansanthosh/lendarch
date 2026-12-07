@@ -71,7 +71,6 @@
         "credit_score_representative": { "type": "number" },
         "tradelines": {
           "type": "array",
-          "minItems": 0,
           "items": {
             "type": "object",
             "additionalProperties": true,
@@ -119,7 +118,10 @@
               "applicant_id": { "type": "string" },
               "pos_upload_label": { "type": "string" },
               "mime_type": { "type": "string" },
-              "file_ref": { "type": "string" }
+              "file_ref": { "type": "string" },
+              "page_range": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 2 },
+              "source_zip": { "type": "string" },
+              "zip_entry": { "type": "string" }
             }
           }
         }

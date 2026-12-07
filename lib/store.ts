@@ -21,8 +21,17 @@ export function guidelinesPath() {
   return fromRoot("config", "investor_guidelines.json");
 }
 
+/** The Gemini cloud option was removed. Older settings files may still carry its keys; drop them so they still load. */
+function dropRemovedSettings(settings: RuntimeSettings): RuntimeSettings {
+  const legacy = settings as RuntimeSettings & { gemini_model?: unknown; allow_cloud_models?: unknown };
+  delete legacy.gemini_model;
+  delete legacy.allow_cloud_models;
+  if (Array.isArray(legacy.llm_chain)) legacy.llm_chain = legacy.llm_chain.filter((p) => p === "ollama" || p === "local");
+  return legacy;
+}
+
 export function loadSettings(): RuntimeSettings {
-  const settings = readJson<RuntimeSettings>(settingsPath());
+  const settings = dropRemovedSettings(readJson<RuntimeSettings>(settingsPath()));
   const errors = validateSettings(settings);
   if (errors.length) {
     throw new Error(`runtime_settings.json failed schema validation: ${errors.join("; ")}`);

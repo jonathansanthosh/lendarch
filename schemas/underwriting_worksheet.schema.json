@@ -77,6 +77,130 @@
     "missing_or_illegible_items": { "type": "array", "items": { "type": "string" } },
     "income_components": { "type": "array" },
     "asset_accounts": { "type": "array" },
-    "calculation_trace": { "type": "array" }
+    "calculation_trace": { "type": "array" },
+    "review_items": { "type": "array", "items": { "type": "string" } },
+    "conditions": { "type": "array", "items": { "type": "string" } },
+    "borrower_requests": { "type": "array", "items": { "type": "string" } },
+    "rule_version": { "type": ["string", "null"] },
+    "evidence": { "type": "array" },
+    "borrower_names": { "type": "array", "items": { "type": "string" } },
+    "stated_monthly_income": { "type": ["number", "null"] },
+    "loan_amount": { "type": "number" },
+    "property_purchase_price": { "type": "number" },
+    "loan_purpose": { "type": "string" },
+    "decision": { "type": "string", "enum": ["APPROVE", "DECLINE", "NEEDS_DOCUMENTS", "NEEDS_REVIEW"] },
+    "requires_human_review": { "type": "boolean" },
+    "review_codes": { "type": "array", "items": { "type": "string" } },
+    "work_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "queue", "code", "kind", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "queue": { "$ref": "#/$defs/queue" },
+          "code": { "type": "string" },
+          "kind": { "type": "string", "enum": ["review", "missing", "condition", "investigation"] },
+          "text": { "type": "string" }
+        }
+      }
+    },
+    "queues": { "type": "array", "items": { "$ref": "#/$defs/queue" } },
+    "calculations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "value", "formula", "formula_with_values", "inputs", "rule_id", "rule_source_url", "result_status"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "value": { "type": "number" },
+          "formula": { "type": "string" },
+          "formula_with_values": { "type": "string" },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value"],
+              "properties": {
+                "label": { "type": "string" },
+                "value": { "type": "number" },
+                "calc_id": { "type": "string" },
+                "source": {
+                  "type": "object",
+                  "required": ["doc_id", "file_ref"],
+                  "properties": {
+                    "doc_id": { "type": "string" },
+                    "file_ref": { "type": "string" },
+                    "page": { "type": "integer" },
+                    "box": { "type": "array", "items": { "type": "number" } },
+                    "field_confidence": { "type": "number", "minimum": 0, "maximum": 100 },
+                    "uncertain": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "rule_id": { "type": ["string", "null"] },
+          "rule_source_url": { "type": ["string", "null"] },
+          "result_status": { "type": "string" },
+          "depends_on_uncertain": { "type": "boolean" }
+        }
+      }
+    },
+    "decision_confidence": { "$ref": "#/$defs/confidence" },
+    "cross_checks": {
+      "type": "array",
+      "items": { "type": "object", "required": ["check", "passed"], "properties": { "check": { "type": "string" }, "passed": { "type": "boolean" } } }
+    },
+    "income_comparison": { "type": "array", "items": { "type": "object" } },
+    "deposits": {
+      "type": "object",
+      "required": ["rows", "totals", "threshold", "dropped_overlap"],
+      "properties": {
+        "rows": { "type": "array", "items": { "type": "object" } },
+        "totals": { "type": "object" },
+        "threshold": { "type": "number" },
+        "dropped_overlap": { "type": "integer" }
+      }
+    },
+    "statement_windows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["account", "required", "present", "missing", "gap_found"],
+        "properties": {
+          "account": { "type": "string" },
+          "required": { "type": "array", "items": { "type": "string" } },
+          "present": { "type": "array", "items": { "type": "string" } },
+          "missing": { "type": "array", "items": { "type": "string" } },
+          "gap_found": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "data_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["check", "passed", "message"],
+        "properties": { "check": { "type": "string" }, "passed": { "type": "boolean" }, "message": { "type": "string" }, "doc_id": { "type": "string" } }
+      }
+    },
+    "duplicate_notes": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "queue": { "type": "string", "enum": ["Processor", "Underwriter", "Fraud and QC", "Closing"] },
+    "confidence": {
+      "type": "object",
+      "required": ["score", "band", "reasons"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "band": { "type": "string", "enum": ["High", "Medium", "Low"] },
+        "reasons": {
+          "type": "array",
+          "items": { "type": "object", "required": ["text", "points"], "properties": { "text": { "type": "string" }, "points": { "type": "number" } } }
+        }
+      }
+    }
   }
 }

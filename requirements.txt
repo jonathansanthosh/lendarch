@@ -1,0 +1,17 @@
+# docintel: free, open-source only. Install with: pip install -r requirements.txt
+# System package also needed for scans and photos: Tesseract OCR 5.x
+#   macOS: brew install tesseract   Ubuntu: sudo apt install tesseract-ocr   Windows: UB Mannheim installer
+pdfplumber>=0.11      # MIT: text-layer PDFs (words + positions)
+pypdfium2>=4.30       # Apache-2.0/BSD: render PDF pages to images for OCR and the page viewer
+pytesseract>=0.3.13   # Apache-2.0: Python wrapper for Tesseract OCR
+opencv-python-headless>=4.9  # Apache-2.0: deskew and image cleanup
+numpy>=1.26           # BSD
+Pillow>=10            # MIT-CMU
+scikit-learn>=1.4     # BSD: only needed to retrain the row classifier
+fastapi>=0.110        # MIT: optional HTTP API
+uvicorn>=0.29         # BSD: runs the HTTP API
+python-multipart>=0.0.9  # Apache-2.0: file uploads for the HTTP API
+pytest>=8             # MIT: tests
+pillow-heif>=0.16     # BSD-3-Clause: read iPhone photos (.heic, .heif)
+python-docx>=1.1      # MIT: read Word files (.docx), which are then laid out as a PDF
+reportlab>=4.0        # BSD: write that PDF (Word files only)

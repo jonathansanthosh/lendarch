@@ -1,5 +1,8 @@
 import fs from "fs";
+import { docintelToJpeg, isHeicBytes } from "./docintel";
 import type { RuntimeSettings } from "./types";
+
+const isTiffBytes = (b: Buffer) => b.length >= 4 && (b.subarray(0, 4).toString("hex") === "49492a00" || b.subarray(0, 4).toString("hex") === "4d4d002a");
 
 export interface ImageScore {
   confidence: number;
@@ -72,10 +75,18 @@ async function getWorker() {
  * that score down.
  */
 export async function scoreImage(filePath: string, settings: RuntimeSettings): Promise<ImageScore> {
-  return scoreBuffer(fs.readFileSync(filePath), settings);
-}
-
-export async function scoreBuffer(buffer: Buffer, settings: RuntimeSettings): Promise<ImageScore> {
+  let buffer: Buffer = fs.readFileSync(filePath);
+  let converted = "";
+  // HEIC (iPhone) and TIFF photos are measured as the upright JPEG docintel makes from them, so a blurry
+  // HEIC photo is held exactly like a blurry JPEG.
+  if (!jpegSize(buffer) && !pngSize(buffer) && (isHeicBytes(buffer) || /\.(heic|heif|tiff?)$/i.test(filePath) || isTiffBytes(buffer))) {
+    try {
+      buffer = await docintelToJpeg(filePath);
+      converted = " Measured as a JPEG converted from the original photo.";
+    } catch {
+      converted = "";
+    }
+  }
   const size = jpegSize(buffer) ?? pngSize(buffer);
   if (!size) {
     return {
@@ -84,7 +95,7 @@ export async function scoreBuffer(buffer: Buffer, settings: RuntimeSettings): Pr
       height: 0,
       bytesPerPixel: 0,
       method: "unreadable-image",
-      detail: "The file is not a JPEG or PNG that can be measured.",
+      detail: "The file is not a photo that can be measured (JPEG, PNG, TIFF or HEIC).",
       text: "",
     };
   }
@@ -118,7 +129,7 @@ export async function scoreBuffer(buffer: Buffer, settings: RuntimeSettings): Pr
     height: size.height,
     bytesPerPixel: Math.round(bytesPerPixel * 1000) / 1000,
     method,
-    detail: `${size.width}×${size.height} px, ${bytesPerPixel.toFixed(3)} bytes/pixel. Size score ${sizeScore.toFixed(2)}, detail score ${detailScore.toFixed(2)}. ${ocrNote}`,
+    detail: `${size.width}×${size.height} px, ${bytesPerPixel.toFixed(3)} bytes/pixel. Size score ${sizeScore.toFixed(2)}, detail score ${detailScore.toFixed(2)}. ${ocrNote}${converted}`,
     text,
   };
 }

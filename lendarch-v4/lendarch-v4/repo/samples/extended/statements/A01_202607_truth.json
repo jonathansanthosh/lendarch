@@ -1,0 +1,364 @@
+{
+  "synthetic": true,
+  "notice": "SPECIMEN - SYNTHETIC DATA - NOT A REAL BANK STATEMENT",
+  "statement_id": "A01_202607",
+  "layout": "A",
+  "institution": {
+    "name": "Northwind Federal Savings",
+    "address": "PO Box 4410, Millbrook, OR 97000",
+    "phone": "1-800-555-0142",
+    "web": "northwind-fs.example"
+  },
+  "account_holder": {
+    "name": "Jennifer Johnson",
+    "street": "5428 Johnson Mountains Apt. 297",
+    "citystatezip": "Ashford, NC 53029"
+  },
+  "account": {
+    "masked_number": "XXXX-XXXX-6394",
+    "type": "Interest Checking",
+    "member_number": null
+  },
+  "period_start": "2026-07-01",
+  "period_end": "2026-07-31",
+  "opening_balance": "8,712.35",
+  "closing_balance": "9,115.05",
+  "total_credits": "5,048.23",
+  "total_debits": "-4,645.53",
+  "transaction_count": 33,
+  "pages": 2,
+  "extra": {},
+  "transactions": [
+    {
+      "date": "2026-07-01",
+      "description": "ACH DEBIT OAKMONT REALTY MGMT RENT PAYMENT",
+      "amount": "-1,522.43",
+      "amount_cents": -152243,
+      "direction": "debit",
+      "category": "rent",
+      "section": "checking",
+      "running_balance": "7,189.92"
+    },
+    {
+      "date": "2026-07-01",
+      "description": "POS PURCHASE 07/01 HOMEBASE HARDWARE REDFIELD IA CARD 4206",
+      "amount": "-6.14",
+      "amount_cents": -614,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,183.78"
+    },
+    {
+      "date": "2026-07-01",
+      "description": "POS PURCHASE 07/01 QUIKFILL FUEL 2231 CLEARWATER SPRINGS CO CARD 4887",
+      "amount": "-66.50",
+      "amount_cents": -6650,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,117.28"
+    },
+    {
+      "date": "2026-07-02",
+      "description": "POS PURCHASE 07/02 HOMEBASE HARDWARE MILLBROOK OR CARD 4267",
+      "amount": "-172.87",
+      "amount_cents": -17287,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,944.41"
+    },
+    {
+      "date": "2026-07-04",
+      "description": "CHECK 1498",
+      "amount": "-423.54",
+      "amount_cents": -42354,
+      "direction": "debit",
+      "category": "check",
+      "section": "checking",
+      "running_balance": "6,520.87",
+      "check_number": 1498
+    },
+    {
+      "date": "2026-07-05",
+      "description": "ACH DEBIT CITY WATER UTIL AUTOPAY 89610785",
+      "amount": "-91.61",
+      "amount_cents": -9161,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "6,429.26"
+    },
+    {
+      "date": "2026-07-05",
+      "description": "ACH DEBIT NORTHSTAR WIRELESS AUTOPAY 16337417",
+      "amount": "-163.28",
+      "amount_cents": -16328,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "6,265.98"
+    },
+    {
+      "date": "2026-07-05",
+      "description": "POS PURCHASE 07/05 HOMEBASE HARDWARE ASHFORD NC CARD 4910",
+      "amount": "-50.95",
+      "amount_cents": -5095,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,215.03"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "POS PURCHASE 07/06 MILEPOST PETRO CLEARWATER SPRINGS CO CARD 4704",
+      "amount": "-65.94",
+      "amount_cents": -6594,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,149.09"
+    },
+    {
+      "date": "2026-07-06",
+      "description": "POS PURCHASE 07/06 VALLEY FOODS CO-OP ASHFORD NC CARD 4194",
+      "amount": "-89.78",
+      "amount_cents": -8978,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,059.31"
+    },
+    {
+      "date": "2026-07-07",
+      "description": "POS PURCHASE 07/07 BLUE KETTLE CAFE CLEARWATER SPRINGS CO CARD 4989",
+      "amount": "-57.41",
+      "amount_cents": -5741,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "6,001.90"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "ACH CREDIT KESTREL LOGISTICS INC PAYROLL PPD ID:8707229710",
+      "amount": "2,527.53",
+      "amount_cents": 252753,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "8,529.43"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "P2P PAYMENT TO RALPH FLORES CONF# 769665941",
+      "amount": "-286.06",
+      "amount_cents": -28606,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "8,243.37"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "POS PURCHASE 07/09 SUNRISE SUPERMARKET 118 FAIRHAVEN WI CARD 4554",
+      "amount": "-113.54",
+      "amount_cents": -11354,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,129.83"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "POS PURCHASE 07/09 TACO HARBOR 09 ASHFORD NC CARD 4787",
+      "amount": "-93.49",
+      "amount_cents": -9349,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "8,036.34"
+    },
+    {
+      "date": "2026-07-09",
+      "description": "POS PURCHASE 07/09 VALLEY FOODS CO-OP MILLBROOK OR CARD 4982",
+      "amount": "-89.87",
+      "amount_cents": -8987,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,946.47"
+    },
+    {
+      "date": "2026-07-10",
+      "description": "P2P PAYMENT TO LUIS JACKSON CONF# 289440769",
+      "amount": "-118.87",
+      "amount_cents": -11887,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "7,827.60"
+    },
+    {
+      "date": "2026-07-15",
+      "description": "POS PURCHASE 07/15 GREENLEAF GROCERS FAIRHAVEN WI CARD 4848",
+      "amount": "-51.98",
+      "amount_cents": -5198,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,775.62"
+    },
+    {
+      "date": "2026-07-17",
+      "description": "ACH DEBIT SAFEHARBOR AUTO INS PREM 492465",
+      "amount": "-176.63",
+      "amount_cents": -17663,
+      "direction": "debit",
+      "category": "insurance",
+      "section": "checking",
+      "running_balance": "7,598.99"
+    },
+    {
+      "date": "2026-07-17",
+      "description": "POS PURCHASE 07/17 PAPER & PIXEL BOOKS CLEARWATER SPRINGS CO CARD 4326",
+      "amount": "-49.99",
+      "amount_cents": -4999,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,549.00"
+    },
+    {
+      "date": "2026-07-19",
+      "description": "POS PURCHASE 07/19 FRESHWAY MARKET #0412 CLEARWATER SPRINGS CO CARD 4211",
+      "amount": "-34.10",
+      "amount_cents": -3410,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,514.90"
+    },
+    {
+      "date": "2026-07-20",
+      "description": "POS PURCHASE 07/20 VALLEY FOODS CO-OP REDFIELD IA CARD 4776",
+      "amount": "-176.05",
+      "amount_cents": -17605,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,338.85"
+    },
+    {
+      "date": "2026-07-21",
+      "description": "POS PURCHASE 07/21 CLOUDCART ONLINE*MKTP ASHFORD NC CARD 4734",
+      "amount": "-170.98",
+      "amount_cents": -17098,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,167.87"
+    },
+    {
+      "date": "2026-07-21",
+      "description": "POS PURCHASE 07/21 FRESHWAY MARKET #0412 REDFIELD IA CARD 4206",
+      "amount": "-23.14",
+      "amount_cents": -2314,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "7,144.73"
+    },
+    {
+      "date": "2026-07-22",
+      "description": "ACH DEBIT METRO POWER & LIGHT AUTOPAY 02917209",
+      "amount": "-115.51",
+      "amount_cents": -11551,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "checking",
+      "running_balance": "7,029.22"
+    },
+    {
+      "date": "2026-07-23",
+      "description": "ACH CREDIT KESTREL LOGISTICS INC PAYROLL PPD ID:8707229710",
+      "amount": "2,520.69",
+      "amount_cents": 252069,
+      "direction": "credit",
+      "category": "payroll",
+      "section": "checking",
+      "running_balance": "9,549.91"
+    },
+    {
+      "date": "2026-07-23",
+      "description": "POS PURCHASE 07/23 ROADSTAR GAS #77 ASHFORD NC CARD 4532",
+      "amount": "-28.36",
+      "amount_cents": -2836,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,521.55"
+    },
+    {
+      "date": "2026-07-26",
+      "description": "ONLINE TRANSFER TO SAVINGS XXXXXX2946 REF #38161080",
+      "amount": "-250.00",
+      "amount_cents": -25000,
+      "direction": "debit",
+      "category": "transfer_out",
+      "section": "checking",
+      "running_balance": "9,271.55"
+    },
+    {
+      "date": "2026-07-26",
+      "description": "POS PURCHASE 07/26 HOMEBASE HARDWARE REDFIELD IA CARD 4395",
+      "amount": "-20.83",
+      "amount_cents": -2083,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,250.72"
+    },
+    {
+      "date": "2026-07-26",
+      "description": "POS PURCHASE 07/26 ROADSTAR GAS #77 ASHFORD NC CARD 4829",
+      "amount": "-36.96",
+      "amount_cents": -3696,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,213.76"
+    },
+    {
+      "date": "2026-07-30",
+      "description": "P2P PAYMENT TO MATTHEW KELLY CONF# 335948978",
+      "amount": "-37.26",
+      "amount_cents": -3726,
+      "direction": "debit",
+      "category": "p2p_out",
+      "section": "checking",
+      "running_balance": "9,176.50"
+    },
+    {
+      "date": "2026-07-30",
+      "description": "POS PURCHASE 07/30 ROADSTAR GAS #77 FAIRHAVEN WI CARD 4462",
+      "amount": "-61.46",
+      "amount_cents": -6146,
+      "direction": "debit",
+      "category": "card",
+      "section": "checking",
+      "running_balance": "9,115.04"
+    },
+    {
+      "date": "2026-07-31",
+      "description": "INTEREST PAYMENT",
+      "amount": "0.01",
+      "amount_cents": 1,
+      "direction": "credit",
+      "category": "interest",
+      "section": "checking",
+      "running_balance": "9,115.05"
+    }
+  ]
+}

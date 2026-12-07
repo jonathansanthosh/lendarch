@@ -1,0 +1,8 @@
+resource,url,notes
+FileDone,https://filedone.ai/sample-files/sample-bank-statement-pdf,CC0 sample PDF and answer key; not bundled
+Synthesized,https://www.synthesized.io/sample-bank-statement,CC BY 4.0; clean/scanned/fax variants and JSON; not bundled
+RasterLift,https://www.rasterlift.com/sample-output,"Synthetic PDF, CSV, XLSX and review flags; not bundled"
+GitHub parser samples,https://github.com/AyonPal/bank-statement-pdf-parser,Synthetic PDFs plus parsed JSON/CSV; not bundled
+HF table detection,https://huggingface.co/datasets/Panhapich/bank-statement-detection,"15,187 annotated synthetic images; large dataset not bundled"
+HF structure recognition,https://huggingface.co/datasets/Panhapich/bank-statement-structure-recognition,"8,475 annotated synthetic images; large dataset not bundled"
+Indian statements,https://huggingface.co/datasets/dikshak29/Indian-Bank-Statements,Synthetic Indian statement dataset; not bundled

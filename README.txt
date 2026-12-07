@@ -1,6 +1,21 @@
 LendArch underwriting desk
 ============================
-The React application lives in this directory. Install dependencies and start it with `npm install` then `npm run dev`. The desk is http://localhost:3000. `npm run suite` checks the 12 official packages. The first run that reads a Tier 2 page downloads the pinned Qwen2.5-3B document model into `models/` (about 2.1 GB) and uses it on every later run of this directory. What the application enforces, and the TC02 correction, is written in docs/POST_IMPLEMENTATION.md.
+Two parts work together:
+
+1. The decision engine and desk (TypeScript, Next.js). Install with `npm install`, start with `npm run dev`, open http://localhost:3000. `npm run suite` runs the 12 official packages.
+2. docintel, the document reader (Python, in docintel/). It reads uploaded bank statements, paystubs, W-2s and IRS transcripts with deterministic code: pdfplumber for text-layer PDFs, Tesseract OCR for scans and photos. Every figure carries its page and box, and every statement is self-checked before the engine uses it. Install with `pip install -r requirements.txt` plus the Tesseract program (see requirements.txt).
+
+Accepted file types: PDF (text layer or scanned), Word (.docx), JPEG, PNG, TIFF, iPhone photos (.heic, .heif), and zip files holding any of these. One PDF may hold several documents (a paystub, W-2s and statements); the desk finds and reads each one. Old Word files (.doc) are not read: save them as .docx or PDF. No language model reads any of these files (docs/BUILD_GUIDE.md section 13).
+
+The engine calls docintel for every Tier 2 file. Language models are optional helpers, and both run on your computer: Qwen through Ollama, then the built-in Qwen2.5-3B. No cloud model is used, so borrower data never leaves the machine. Models never decide a loan. They read pages docintel refused (only with LENDARCH_LLM_FALLBACK=1, and every figure must be printed on the page) and write the "Plain-English summary" on each report (every number is checked against the decision). Setup: docs/BUILD_GUIDE.md section 12. Check status on the Settings page. Tests: `npm run test:llm`.
+
+Lenders use the desk: the home page is the loan pipeline, each loan opens a plain-English decision report (printable), and /reader shows any document with the row highlighted. Press "Load 42 sample loans" for a demo. /integration shows a lender system sending a loan and the response it gets.
+Tests: `npm run suite` (12 official), `npm run suite:extended` (24 more), `npm run suite:lendarch` (6 loans built on LendArch's sample statements), `npm run suite:all`.
+Demo run-sheet: docs/DEMO_SCRIPT.md.
+Rulebook mapping: docs/RULEBOOK_COVERAGE.md.
+
+Start here: docs/BUILD_GUIDE.md explains every part, every decision, and the measured results.
+Other entry points: /reader on the desk (see what the reader saw, click a row to find it on the page), `python3 -m docintel serve` (HTTP API, docs at /docs), `python3 -m pytest tests -q`, `python3 bench/benchmark.py` (accuracy against labelled statements, see bench/results/summary.md). Sample documents with answer keys are in samples/.
 
 LendArch End-to-End Test Suite v3 (Official Raw Vendor Schemas + 12 Scenarios)
 =============================================================================

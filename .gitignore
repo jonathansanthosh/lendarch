@@ -6,3 +6,6 @@ data/uploads
 data/suite-last.json
 *.tsbuildinfo
 models/
+__pycache__/
+*.pyc
+.pytest_cache/

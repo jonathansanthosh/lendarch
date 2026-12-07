@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lendarch.local/schemas/investor_guidelines.schema.json",
+  "title": "LendArch investor guidelines",
+  "type": "object",
+  "additionalProperties": { "$ref": "#/$defs/guideline" },
+  "propertyNames": { "pattern": "^[A-Z0-9_]+:[A-Z0-9_]+$" },
+  "$defs": {
+    "guideline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "investor_name",
+        "selling_guide_ref",
+        "required_paystub_days",
+        "required_w2_years",
+        "required_bank_statement_months",
+        "seasonal_income_min_years",
+        "max_dti_percent",
+        "gse_relief_program"
+      ],
+      "properties": {
+        "investor_name": { "type": "string", "minLength": 1 },
+        "selling_guide_ref": { "type": "string" },
+        "required_paystub_days": { "type": "integer", "minimum": 0 },
+        "required_w2_years": { "type": "integer", "minimum": 0 },
+        "required_bank_statement_months": { "type": "integer", "minimum": 0 },
+        "seasonal_income_min_years": { "type": "integer", "minimum": 0 },
+        "max_dti_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "gse_relief_program": { "type": "string" },
+        "rule_version": { "type": "string" },
+        "effective_date": { "type": "string" },
+        "variable_income_min_months": { "type": "integer", "minimum": 0 },
+        "self_employed_min_years": { "type": "integer", "minimum": 0 },
+        "large_deposit_percent_of_income": { "type": "number", "minimum": 0 },
+        "ytd_consistency_tolerance_percent": { "type": "number", "minimum": 0 },
+        "max_statement_age_days": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

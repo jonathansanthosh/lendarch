@@ -1,0 +1,551 @@
+{
+  "synthetic": true,
+  "notice": "SPECIMEN - SYNTHETIC DATA - NOT A REAL BANK STATEMENT",
+  "statement_id": "C01_202611",
+  "layout": "C",
+  "institution": {
+    "name": "Harborline Bank",
+    "address": "1200 Wharf Street, Ashford, NC 27000",
+    "phone": "1-888-555-0177"
+  },
+  "account_holder": {
+    "name": "Stokes-Edwards",
+    "street": "88200 Brandon Mountain Apt. 335",
+    "citystatezip": "Millbrook, OR 80892",
+    "dba": "Harris Supply"
+  },
+  "account": {
+    "masked_number": "XXXX-XXXX-3897",
+    "type": "Interest Checking",
+    "member_number": null
+  },
+  "period_start": "2026-10-16",
+  "period_end": "2026-11-15",
+  "opening_balance": "-259,661.52",
+  "closing_balance": "-327,159.36",
+  "total_credits": "45,051.29",
+  "total_debits": "-112,549.13",
+  "transaction_count": 51,
+  "pages": 2,
+  "extra": {},
+  "transactions": [
+    {
+      "date": "2026-10-16",
+      "description": "ACH DEBIT OAKMONT REALTY MGMT LEASE 803264",
+      "amount": "-4,976.63",
+      "amount_cents": -497663,
+      "direction": "debit",
+      "category": "rent",
+      "section": "withdrawals",
+      "running_balance": "-264,638.15"
+    },
+    {
+      "date": "2026-10-16",
+      "description": "ACH DEBIT PAYROLL SVC CO NET PAY 3602204",
+      "amount": "-12,426.38",
+      "amount_cents": -1242638,
+      "direction": "debit",
+      "category": "payroll_out",
+      "section": "withdrawals",
+      "running_balance": "-277,064.53"
+    },
+    {
+      "date": "2026-10-16",
+      "description": "ACH DEBIT PAYROLL SVC CO TAX IMPOUND 0108749",
+      "amount": "-4,001.83",
+      "amount_cents": -400183,
+      "direction": "debit",
+      "category": "payroll_tax",
+      "section": "withdrawals",
+      "running_balance": "-281,066.36"
+    },
+    {
+      "date": "2026-10-16",
+      "description": "BUSINESS CARD PURCHASE QUIKFILL FUEL 2231",
+      "amount": "-323.59",
+      "amount_cents": -32359,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-281,389.95"
+    },
+    {
+      "date": "2026-10-16",
+      "description": "CHECK 2867",
+      "amount": "-2,614.53",
+      "amount_cents": -261453,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-284,004.48",
+      "check_number": 2867
+    },
+    {
+      "date": "2026-10-16",
+      "description": "CHECK 2869",
+      "amount": "-4,154.52",
+      "amount_cents": -415452,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-288,159.00",
+      "check_number": 2869
+    },
+    {
+      "date": "2026-10-19",
+      "description": "CARD SETTLEMENT BATCH 862075 MID 375825865580",
+      "amount": "980.16",
+      "amount_cents": 98016,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-287,178.84"
+    },
+    {
+      "date": "2026-10-19",
+      "description": "CHECK 2868",
+      "amount": "-3,380.47",
+      "amount_cents": -338047,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-290,559.31",
+      "check_number": 2868
+    },
+    {
+      "date": "2026-10-20",
+      "description": "CARD SETTLEMENT BATCH 789024 MID 375825865580",
+      "amount": "658.96",
+      "amount_cents": 65896,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-289,900.35"
+    },
+    {
+      "date": "2026-10-20",
+      "description": "ACH DEBIT NORTHSTAR WIRELESS COMM ACCT 60278651",
+      "amount": "-456.77",
+      "amount_cents": -45677,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "withdrawals",
+      "running_balance": "-290,357.12"
+    },
+    {
+      "date": "2026-10-20",
+      "description": "BUSINESS CARD PURCHASE NORTHPOINT OUTFITTERS",
+      "amount": "-606.51",
+      "amount_cents": -60651,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-290,963.63"
+    },
+    {
+      "date": "2026-10-20",
+      "description": "CHECK 2870",
+      "amount": "-2,488.95",
+      "amount_cents": -248895,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-293,452.58",
+      "check_number": 2870
+    },
+    {
+      "date": "2026-10-21",
+      "description": "CARD SETTLEMENT BATCH 140201 MID 375825865580",
+      "amount": "3,990.52",
+      "amount_cents": 399052,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-289,462.06"
+    },
+    {
+      "date": "2026-10-22",
+      "description": "CARD SETTLEMENT BATCH 657142 MID 375825865580",
+      "amount": "581.77",
+      "amount_cents": 58177,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-288,880.29"
+    },
+    {
+      "date": "2026-10-22",
+      "description": "BUSINESS CARD PURCHASE HOMEBASE HARDWARE",
+      "amount": "-730.79",
+      "amount_cents": -73079,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-289,611.08"
+    },
+    {
+      "date": "2026-10-22",
+      "description": "BUSINESS CARD PURCHASE ROADSTAR GAS #77",
+      "amount": "-760.20",
+      "amount_cents": -76020,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-290,371.28"
+    },
+    {
+      "date": "2026-10-23",
+      "description": "CARD SETTLEMENT BATCH 970659 MID 375825865580",
+      "amount": "3,526.95",
+      "amount_cents": 352695,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-286,844.33"
+    },
+    {
+      "date": "2026-10-23",
+      "description": "ACH DEBIT PAYROLL SVC CO NET PAY 1447343",
+      "amount": "-12,167.52",
+      "amount_cents": -1216752,
+      "direction": "debit",
+      "category": "payroll_out",
+      "section": "withdrawals",
+      "running_balance": "-299,011.85"
+    },
+    {
+      "date": "2026-10-23",
+      "description": "ACH DEBIT PAYROLL SVC CO TAX IMPOUND 0386116",
+      "amount": "-3,915.79",
+      "amount_cents": -391579,
+      "direction": "debit",
+      "category": "payroll_tax",
+      "section": "withdrawals",
+      "running_balance": "-302,927.64"
+    },
+    {
+      "date": "2026-10-26",
+      "description": "CARD SETTLEMENT BATCH 170440 MID 375825865580",
+      "amount": "3,959.46",
+      "amount_cents": 395946,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-298,968.18"
+    },
+    {
+      "date": "2026-10-26",
+      "description": "BUSINESS CARD PURCHASE MILEPOST PETRO",
+      "amount": "-99.07",
+      "amount_cents": -9907,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-299,067.25"
+    },
+    {
+      "date": "2026-10-27",
+      "description": "BUSINESS CARD PURCHASE CLOUDCART ONLINE*MKTP",
+      "amount": "-805.72",
+      "amount_cents": -80572,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-299,872.97"
+    },
+    {
+      "date": "2026-10-28",
+      "description": "BUSINESS CARD PURCHASE HOMEBASE HARDWARE",
+      "amount": "-732.42",
+      "amount_cents": -73242,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-300,605.39"
+    },
+    {
+      "date": "2026-10-29",
+      "description": "CARD SETTLEMENT BATCH 881069 MID 375825865580",
+      "amount": "4,161.47",
+      "amount_cents": 416147,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-296,443.92"
+    },
+    {
+      "date": "2026-10-29",
+      "description": "BUSINESS CARD PURCHASE QUIKFILL FUEL 2231",
+      "amount": "-783.41",
+      "amount_cents": -78341,
+      "direction": "debit",
+      "category": "card",
+      "section": "withdrawals",
+      "running_balance": "-297,227.33"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "CARD SETTLEMENT BATCH 454510 MID 375825865580",
+      "amount": "319.96",
+      "amount_cents": 31996,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-296,907.37"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "ACH DEBIT PAYROLL SVC CO NET PAY 3051622",
+      "amount": "-11,738.03",
+      "amount_cents": -1173803,
+      "direction": "debit",
+      "category": "payroll_out",
+      "section": "withdrawals",
+      "running_balance": "-308,645.40"
+    },
+    {
+      "date": "2026-10-30",
+      "description": "ACH DEBIT PAYROLL SVC CO TAX IMPOUND 9372199",
+      "amount": "-3,754.65",
+      "amount_cents": -375465,
+      "direction": "debit",
+      "category": "payroll_tax",
+      "section": "withdrawals",
+      "running_balance": "-312,400.05"
+    },
+    {
+      "date": "2026-11-02",
+      "description": "CARD SETTLEMENT BATCH 814493 MID 375825865580",
+      "amount": "773.34",
+      "amount_cents": 77334,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-311,626.71"
+    },
+    {
+      "date": "2026-11-02",
+      "description": "MOBILE DEPOSIT REF 123097359",
+      "amount": "2,419.86",
+      "amount_cents": 241986,
+      "direction": "credit",
+      "category": "mobile_deposit",
+      "section": "deposits",
+      "running_balance": "-309,206.85"
+    },
+    {
+      "date": "2026-11-03",
+      "description": "CARD SETTLEMENT BATCH 003302 MID 375825865580",
+      "amount": "2,679.56",
+      "amount_cents": 267956,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-306,527.29"
+    },
+    {
+      "date": "2026-11-03",
+      "description": "CHECK 2873",
+      "amount": "-349.87",
+      "amount_cents": -34987,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-306,877.16",
+      "check_number": 2873
+    },
+    {
+      "date": "2026-11-04",
+      "description": "CARD SETTLEMENT BATCH 986313 MID 375825865580",
+      "amount": "944.82",
+      "amount_cents": 94482,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-305,932.34"
+    },
+    {
+      "date": "2026-11-04",
+      "description": "MOBILE DEPOSIT REF 297120798",
+      "amount": "6,743.02",
+      "amount_cents": 674302,
+      "direction": "credit",
+      "category": "mobile_deposit",
+      "section": "deposits",
+      "running_balance": "-299,189.32"
+    },
+    {
+      "date": "2026-11-04",
+      "description": "CHECK 2872",
+      "amount": "-711.95",
+      "amount_cents": -71195,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-299,901.27",
+      "check_number": 2872
+    },
+    {
+      "date": "2026-11-06",
+      "description": "CARD SETTLEMENT BATCH 501068 MID 375825865580",
+      "amount": "2,221.54",
+      "amount_cents": 222154,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-297,679.73"
+    },
+    {
+      "date": "2026-11-06",
+      "description": "ACH DEBIT PAYROLL SVC CO NET PAY 7728870",
+      "amount": "-11,951.40",
+      "amount_cents": -1195140,
+      "direction": "debit",
+      "category": "payroll_out",
+      "section": "withdrawals",
+      "running_balance": "-309,631.13"
+    },
+    {
+      "date": "2026-11-06",
+      "description": "ACH DEBIT PAYROLL SVC CO TAX IMPOUND 8973614",
+      "amount": "-2,687.02",
+      "amount_cents": -268702,
+      "direction": "debit",
+      "category": "payroll_tax",
+      "section": "withdrawals",
+      "running_balance": "-312,318.15"
+    },
+    {
+      "date": "2026-11-09",
+      "description": "CARD SETTLEMENT BATCH 663597 MID 375825865580",
+      "amount": "2,330.11",
+      "amount_cents": 233011,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-309,988.04"
+    },
+    {
+      "date": "2026-11-10",
+      "description": "CARD SETTLEMENT BATCH 289980 MID 375825865580",
+      "amount": "1,982.46",
+      "amount_cents": 198246,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-308,005.58"
+    },
+    {
+      "date": "2026-11-10",
+      "description": "MOBILE DEPOSIT REF 790061375",
+      "amount": "933.16",
+      "amount_cents": 93316,
+      "direction": "credit",
+      "category": "mobile_deposit",
+      "section": "deposits",
+      "running_balance": "-307,072.42"
+    },
+    {
+      "date": "2026-11-10",
+      "description": "CHECK 2866",
+      "amount": "-3,991.09",
+      "amount_cents": -399109,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-311,063.51",
+      "check_number": 2866
+    },
+    {
+      "date": "2026-11-11",
+      "description": "CARD SETTLEMENT BATCH 464786 MID 375825865580",
+      "amount": "818.95",
+      "amount_cents": 81895,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-310,244.56"
+    },
+    {
+      "date": "2026-11-12",
+      "description": "CARD SETTLEMENT BATCH 340910 MID 375825865580",
+      "amount": "3,407.68",
+      "amount_cents": 340768,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-306,836.88"
+    },
+    {
+      "date": "2026-11-12",
+      "description": "MOBILE DEPOSIT REF 917823382",
+      "amount": "627.38",
+      "amount_cents": 62738,
+      "direction": "credit",
+      "category": "mobile_deposit",
+      "section": "deposits",
+      "running_balance": "-306,209.50"
+    },
+    {
+      "date": "2026-11-13",
+      "description": "CARD SETTLEMENT BATCH 882634 MID 375825865580",
+      "amount": "990.16",
+      "amount_cents": 99016,
+      "direction": "credit",
+      "category": "merchant_settlement",
+      "section": "deposits",
+      "running_balance": "-305,219.34"
+    },
+    {
+      "date": "2026-11-13",
+      "description": "ACH DEBIT CITY WATER UTIL COMM ACCT 58651208",
+      "amount": "-416.67",
+      "amount_cents": -41667,
+      "direction": "debit",
+      "category": "utilities",
+      "section": "withdrawals",
+      "running_balance": "-305,636.01"
+    },
+    {
+      "date": "2026-11-13",
+      "description": "ACH DEBIT PAYROLL SVC CO NET PAY 2560809",
+      "amount": "-13,619.61",
+      "amount_cents": -1361961,
+      "direction": "debit",
+      "category": "payroll_out",
+      "section": "withdrawals",
+      "running_balance": "-319,255.62"
+    },
+    {
+      "date": "2026-11-13",
+      "description": "ACH DEBIT PAYROLL SVC CO TAX IMPOUND 1594070",
+      "amount": "-3,117.31",
+      "amount_cents": -311731,
+      "direction": "debit",
+      "category": "payroll_tax",
+      "section": "withdrawals",
+      "running_balance": "-322,372.93"
+    },
+    {
+      "date": "2026-11-13",
+      "description": "CHECK 2865",
+      "amount": "-4,761.43",
+      "amount_cents": -476143,
+      "direction": "debit",
+      "category": "check",
+      "section": "checks",
+      "running_balance": "-327,134.36",
+      "check_number": 2865
+    },
+    {
+      "date": "2026-11-15",
+      "description": "MONTHLY SERVICE CHARGE - ANALYSIS",
+      "amount": "-25.00",
+      "amount_cents": -2500,
+      "direction": "debit",
+      "category": "fee",
+      "section": "withdrawals",
+      "running_balance": "-327,159.36"
+    }
+  ]
+}

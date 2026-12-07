@@ -1,0 +1,76 @@
+{
+  "synthetic": true,
+  "bank_name": "Meridian Sample Bank",
+  "account_holder": "Riya Mehta",
+  "account_number": "MSB-TEST-8821",
+  "statement_period": "Feb 01\u201328, 2026",
+  "opening_balance": 1325.5,
+  "total_deposits": 7353.28,
+  "total_withdrawals": 463.8,
+  "closing_balance": 8214.98,
+  "transactions": [
+    {
+      "date": "2026-02-01",
+      "description": "MOBILE CHECK DEPOSIT REF 843920",
+      "debit": 0,
+      "credit": 1850,
+      "balance": 3175.5
+    },
+    {
+      "date": "2026-02-02",
+      "description": "UPI/DR/FOOD MART/REF 761290",
+      "debit": 64.75,
+      "credit": 0,
+      "balance": 3110.75
+    },
+    {
+      "date": "2026-02-04",
+      "description": "NEFT CREDIT / SAMPLE CONSULTING LLP",
+      "debit": 0,
+      "credit": 2750,
+      "balance": 5860.75
+    },
+    {
+      "date": "2026-02-06",
+      "description": "IMPS DR / ELECTRIC BILL / REF 889102",
+      "debit": 118.4,
+      "credit": 0,
+      "balance": 5742.35
+    },
+    {
+      "date": "2026-02-09",
+      "description": "CARD PURCHASE / METRO TRANSIT",
+      "debit": 38.5,
+      "credit": 0,
+      "balance": 5703.85
+    },
+    {
+      "date": "2026-02-14",
+      "description": "NEFT CREDIT / SAMPLE CONSULTING LLP",
+      "debit": 0,
+      "credit": 2750,
+      "balance": 8453.85
+    },
+    {
+      "date": "2026-02-18",
+      "description": "UPI/DR/PHARMACY/REF 190281",
+      "debit": 42.15,
+      "credit": 0,
+      "balance": 8411.7
+    },
+    {
+      "date": "2026-02-23",
+      "description": "ATM WDL / CENTRAL PLAZA",
+      "debit": 200,
+      "credit": 0,
+      "balance": 8211.7
+    },
+    {
+      "date": "2026-02-27",
+      "description": "MONTHLY INTEREST CREDIT",
+      "debit": 0,
+      "credit": 3.28,
+      "balance": 8214.98
+    }
+  ]
+}

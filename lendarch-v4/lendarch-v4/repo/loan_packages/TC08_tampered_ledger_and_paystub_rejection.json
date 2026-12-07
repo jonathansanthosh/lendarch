@@ -1,0 +1,60 @@
+{
+  "package_metadata": {
+    "loan_id": "LN-TC08",
+    "source_system": "Blend_POS_v4.2",
+    "submission_timestamp": "2026-12-03T11:45:00Z",
+    "lender_id": "LEND-DAL-019",
+    "target_investor": "FANNIE_MAE",
+    "product_code": "CONV_30YR_FIXED"
+  },
+  "loan_terms": {
+    "loan_purpose": "PURCHASE",
+    "loan_amount": 300000.0,
+    "property_purchase_price": 375000.0,
+    "estimated_closing_costs": 8000.0,
+    "proposed_monthly_payment_piti": {
+      "principal_and_interest": 1798.65,
+      "property_taxes": 380.0,
+      "homeowners_insurance": 120.0,
+      "hoa_dues": 0.0,
+      "total_piti": 2298.65
+    }
+  },
+  "applicants": [
+    {
+      "applicant_id": "APP-01",
+      "role": "PRIMARY_BORROWER",
+      "full_name": "Victor R. Sterling",
+      "ssn_last4": "8840",
+      "stated_employment_status": "EMPLOYED",
+      "on_property_title": true,
+      "pos_stated_monthly_income": 8500.0,
+      "pos_stated_liquid_assets": 90000.0
+    }
+  ],
+  "credit_bureau_liabilities": {
+    "bureau_source": "TransUnion_TriMerge",
+    "pull_date": "2026-12-03",
+    "credit_score_representative": 710,
+    "tradelines": []
+  },
+  "verification_evidence": {
+    "tier_1_digital_feeds": [],
+    "tier_2_uploaded_documents": [
+      {
+        "doc_id": "DOC-01",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "PAYSTUB",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/paystubs/tampered_paystub_20261130.pdf"
+      },
+      {
+        "doc_id": "DOC-02",
+        "applicant_id": "APP-01",
+        "pos_upload_label": "BANK_STATEMENT",
+        "mime_type": "application/pdf",
+        "file_ref": "tier2_docs/bank_statements/tampered_checking_mismatch_202610.pdf"
+      }
+    ]
+  }
+}

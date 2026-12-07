@@ -27,7 +27,14 @@
         "required_bank_statement_months": { "type": "integer", "minimum": 0 },
         "seasonal_income_min_years": { "type": "integer", "minimum": 0 },
         "max_dti_percent": { "type": "number", "minimum": 0, "maximum": 100 },
-        "gse_relief_program": { "type": "string" }
+        "gse_relief_program": { "type": "string" },
+        "rule_version": { "type": "string" },
+        "effective_date": { "type": "string" },
+        "variable_income_min_months": { "type": "integer", "minimum": 0 },
+        "self_employed_min_years": { "type": "integer", "minimum": 0 },
+        "large_deposit_percent_of_income": { "type": "number", "minimum": 0 },
+        "ytd_consistency_tolerance_percent": { "type": "number", "minimum": 0 },
+        "max_statement_age_days": { "type": "integer", "minimum": 0 }
       }
     }
   }

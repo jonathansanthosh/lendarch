@@ -4,6 +4,8 @@ import { monthKey } from "./evidence";
 import { parseMoney } from "./money";
 import { fromRoot } from "./paths";
 import type { BankStatement, Paystub, W2Form } from "./evidence";
+import { llmConfig, runChain } from "./llm/providers";
+import { docintelWords, renderPage } from "./docintel";
 
 export const DEFAULT_DOCUMENT_MODEL = "hf:Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M";
 
@@ -257,6 +259,37 @@ async function loadRuntime(modelId: string): Promise<Runtime> {
   return runtime;
 }
 
+/**
+ * Settings "Test now" for the built-in model: one tiny prompt with no borrower data.
+ * It never starts the 2 GB download; when the file is not on this computer it says so.
+ */
+export async function testBuiltInModel(modelId = DEFAULT_DOCUMENT_MODEL): Promise<{ ok: boolean; ms: number; model: string; message: string }> {
+  const fs = await import("fs");
+  const dir = fromRoot("models");
+  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.toLowerCase().endsWith(".gguf")) : [];
+  const model = "Qwen2.5-3B (built-in)";
+  if (!files.some((name) => name.toLowerCase().includes("qwen"))) {
+    return { ok: false, ms: 0, model, message: "The built-in model is not on this computer yet. It downloads (about 2 GB) the first time a page needs it, only when LENDARCH_LLM_FALLBACK=1." };
+  }
+  const started = Date.now();
+  try {
+    const runtime = await enqueue(() => loadRuntime(modelId));
+    const { LlamaChatSession } = await import("node-llama-cpp");
+    const answer = await enqueue(async () => {
+      const session = new LlamaChatSession({ contextSequence: runtime.context.getSequence(), systemPrompt: "You are a connection test." });
+      try {
+        return await session.prompt("Reply with the single word: ready", { maxTokens: 8, temperature: 0 });
+      } finally {
+        session.dispose({ disposeSequence: true });
+      }
+    });
+    const ms = Date.now() - started;
+    return { ok: true, ms, model, message: `Answered in ${(ms / 1000).toFixed(1)} s ("${answer.trim().slice(0, 40)}").` };
+  } catch (error) {
+    return { ok: false, ms: Date.now() - started, model, message: `The built-in model could not start: ${(error as Error).message}` };
+  }
+}
+
 export async function shutdownDocumentModel(): Promise<void> {
   const pending = runtimePromise;
   runtimePromise = null;
@@ -479,17 +512,105 @@ export function partialThinking(jsonSoFar: string): string | null {
 }
 
 /** Read one Tier 2 page with the pinned local model. The same page text is read once per process. */
+
+/** Which schema and instruction fit this page. Shared by the built-in model and Ollama. */
+function pagePlan(text: string) {
+  const datedRows = text.match(/\d{4}-\d{2}-\d{2}/g)?.length ?? 0;
+  const statementLike = /statement/i.test(text) && /beginning balance/i.test(text) && datedRows > 0 && datedRows <= 20;
+  const w2Like = /form w-2/i.test(text);
+  const taxLike = /tax return transcript/i.test(text);
+  const paystubLike = /earnings statement|net pay/i.test(text);
+  const schema: object | null = statementLike
+    ? statementSchema(datedRows)
+    : w2Like
+      ? W2_SCHEMA
+      : taxLike
+        ? TAX_SCHEMA
+        : paystubLike
+          ? PAYSTUB_SCHEMA
+          : null;
+  const instruction = statementLike
+    ? `\n\nThis page is a bank statement with exactly ${datedRows} dated rows. Copy every dollar figure as printed, including commas, such as 60,090.00. Copy every row into transactions, in order. A credit keeps its plus and a debit keeps its minus. Do not repair an ending balance that does not tie.`
+    : w2Like
+      ? "\n\nThis page is a Form W-2. Copy box 1 into wages and copy the EIN exactly as printed."
+      : taxLike
+        ? "\n\nThis page is a tax transcript. schedule_c is the Schedule C net, including zero."
+        : paystubLike
+          ? "\n\nThis page is a paystub. Copy the current amounts, not the year-to-date amounts."
+          : "";
+  const forcedType: RawExtraction["document_type"] | null = statementLike
+    ? "bank_statement"
+    : w2Like
+      ? "w2"
+      : taxLike
+        ? "tax_transcript"
+        : paystubLike
+          ? "paystub"
+          : null;
+  return { statementLike, schema, instruction, forcedType, datedRows };
+}
+
+/**
+ * Try Qwen through Ollama before the built-in model.
+ * The answer must pass the same grounding as the built-in model: any figure that is not printed
+ * on the page makes the reading fail, and the next provider is tried.
+ */
+async function readWithChain(input: { docId: string; fileRef: string; text: string; pageCount: number; onNote?: (step: string, detail: string) => void }): Promise<DocumentReading | null> {
+  const cfg = llmConfig();
+  const remote = cfg.chain.filter((p) => p === "ollama");
+  if (!remote.length) return null;
+  const { schema, instruction, forcedType } = pagePlan(input.text);
+  let reading: DocumentReading | null = null;
+  const result = await runChain(
+    {
+      system: SYSTEM_PROMPT,
+      prompt: `${input.text.slice(0, 12000)}${instruction}`,
+      schema: schema ?? EXTRACTION_SCHEMA,
+      maxTokens: 2400,
+    },
+    (text) => {
+      let raw: RawExtraction;
+      try {
+        raw = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as RawExtraction;
+      } catch {
+        return "the answer is not valid JSON";
+      }
+      if (forcedType) raw = { ...raw, document_type: forcedType };
+      const candidate = accept(raw, input.text, input.docId, input.fileRef, input.pageCount);
+      if (!candidate.accepted) return candidate.rejectReason || "the reading was not accepted";
+      reading = candidate;
+      return null;
+    },
+    remote,
+  );
+  for (const attempt of result.attempts) {
+    input.onNote?.("Language model", `${attempt.provider} (${attempt.model}): ${attempt.ok ? `read ${input.docId} in ${(attempt.ms / 1000).toFixed(1)} s` : attempt.note}`);
+  }
+  if ("failed" in result || !reading) return null;
+  const done = reading as DocumentReading;
+  done.modelId = `${result.model} via ${result.provider}`;
+  done.device = "this computer";
+  return done;
+}
+
 export async function readDocument(input: {
   modelId: string;
   docId: string;
   fileRef: string;
   text: string;
   pageCount: number;
+  /** Borrower names, replaced with placeholders before any text goes to a cloud model. */
+  personNames?: string[];
   onNote?: (step: string, detail: string) => void;
   onThinking?: (text: string) => void;
 }): Promise<DocumentReading> {
   const modelId = input.modelId.trim() || DEFAULT_DOCUMENT_MODEL;
   return enqueue(async () => {
+    const viaChain = await readWithChain(input);
+    if (viaChain) return viaChain;
+    if (!llmConfig().chain.includes("local")) {
+      return accept({ thinking: "No language model in the configured order could read this page.", document_type: "unreadable", confidence: 0 }, input.text, input.docId, input.fileRef, input.pageCount);
+    }
     const modelName = path.basename(modelId);
     if (!runtimePromise) {
       input.onNote?.("Document model", `Loading ${modelName}. The first page waits while the weights open.`);
@@ -501,38 +622,9 @@ export async function readDocument(input: {
     let raw = cache.get(key);
     if (!raw) {
       const { LlamaChatSession } = await import("node-llama-cpp");
-      const datedRows = input.text.match(/\d{4}-\d{2}-\d{2}/g)?.length ?? 0;
-      const statementLike = /statement/i.test(input.text) && /beginning balance/i.test(input.text) && datedRows > 0 && datedRows <= 20;
-      const w2Like = /form w-2/i.test(input.text);
-      const taxLike = /tax return transcript/i.test(input.text);
-      const paystubLike = /earnings statement|net pay/i.test(input.text);
-      const grammar = statementLike
-        ? await runtime.createGrammar(statementSchema(datedRows))
-        : w2Like
-          ? await runtime.createGrammar(W2_SCHEMA)
-          : taxLike
-            ? await runtime.createGrammar(TAX_SCHEMA)
-            : paystubLike
-              ? await runtime.createGrammar(PAYSTUB_SCHEMA)
-              : runtime.grammar;
-      const instruction = statementLike
-        ? `\n\nThis page is a bank statement with exactly ${datedRows} dated rows. Copy every dollar figure as printed, including commas, such as 60,090.00. Copy every row into transactions, in order. A credit keeps its plus and a debit keeps its minus. Do not repair an ending balance that does not tie.`
-        : w2Like
-          ? "\n\nThis page is a Form W-2. Copy box 1 into wages and copy the EIN exactly as printed."
-          : taxLike
-            ? "\n\nThis page is a tax transcript. schedule_c is the Schedule C net, including zero."
-            : paystubLike
-              ? "\n\nThis page is a paystub. Copy the current amounts, not the year-to-date amounts."
-              : "";
-      const forcedType: RawExtraction["document_type"] | null = statementLike
-        ? "bank_statement"
-        : w2Like
-          ? "w2"
-          : taxLike
-            ? "tax_transcript"
-            : paystubLike
-              ? "paystub"
-              : null;
+      const { statementLike, schema, instruction, forcedType, datedRows } = pagePlan(input.text);
+      void datedRows;
+      const grammar = schema ? await runtime.createGrammar(schema) : runtime.grammar;
       const ask = async (prompt: string, maxTokens: number) => {
         const session = new LlamaChatSession({
           contextSequence: runtime.context.getSequence(),
@@ -596,6 +688,103 @@ export async function readDocument(input: {
     reading.modelId = path.basename(modelId);
     reading.device = device;
     return reading;
+  });
+}
+
+/** At most this many pages of one scan are sent to the vision model. */
+const VISION_PAGE_LIMIT = 4;
+
+const VISION_PROMPT = [
+  "The attached images are a scan or photo of one mortgage document. Read the figures from the images.",
+  "Copy every figure exactly as printed, including cents. Do not guess a figure you cannot read; use document_type unreadable instead.",
+].join(" ");
+
+/**
+ * Read a scan or photo docintel refused, with a vision model in Ollama on this computer.
+ * The page images never leave this computer, and the built-in model is never used for images.
+ *
+ * Grounding: every figure the model returns must be among the words docintel's OCR found on the
+ * same pages (accept() with the OCR text). A figure that is not there refuses the whole reading.
+ * Even a fully grounded reading never approves a loan on its own: the engine sends the file to an
+ * underwriter (REVIEW_MODEL_READ_SCAN).
+ */
+export async function readScanWithVision(input: {
+  docId: string;
+  fileRef: string;
+  fullPath: string;
+  onNote?: (step: string, detail: string) => void;
+  /** An Ollama model to use instead of the one in Settings (handwriting: Qwen3-VL only). */
+  model?: string;
+}): Promise<DocumentReading | null> {
+  const cfg = llmConfig();
+  if (!cfg.chain.includes("ollama")) {
+    input.onNote?.("Vision model", "Ollama is not in the model order in Settings, so no model looked at this scan.");
+    return null;
+  }
+  return enqueue(async () => {
+    let pages: Awaited<ReturnType<typeof docintelWords>>;
+    try {
+      pages = await docintelWords(input.fullPath);
+    } catch (error) {
+      input.onNote?.("Vision model", `Could not get the scanned words to check a model's reading against: ${(error as Error).message}`);
+      return null;
+    }
+    const ocrText = pages.map((page) => page.text).join("\n");
+    if (!ocrText.trim()) {
+      input.onNote?.("Vision model", "The reader found no words on this scan, so nothing a model reads could be checked. Not sent to a model.");
+      return null;
+    }
+    const images: string[] = [];
+    try {
+      for (const page of pages.slice(0, VISION_PAGE_LIMIT)) {
+        images.push((await renderPage(input.fullPath, page.number, 150)).toString("base64"));
+      }
+    } catch (error) {
+      input.onNote?.("Vision model", `Could not render the scan as images: ${(error as Error).message}`);
+      return null;
+    }
+    const { schema, instruction, forcedType } = pagePlan(ocrText);
+    const pageCount = pages.length;
+    let reading: DocumentReading | null = null;
+    let refusal = "";
+    const result = await runChain(
+      {
+        system: SYSTEM_PROMPT,
+        prompt: `${VISION_PROMPT}${instruction}`,
+        schema: schema ?? EXTRACTION_SCHEMA,
+        maxTokens: 2400,
+        images,
+        model: input.model,
+      },
+      (text) => {
+        let raw: RawExtraction;
+        try {
+          raw = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, "")) as RawExtraction;
+        } catch {
+          refusal = "The model's answer was not valid JSON.";
+          return "the answer is not valid JSON";
+        }
+        if (forcedType) raw = { ...raw, document_type: forcedType };
+        const candidate = accept(raw, ocrText, input.docId, input.fileRef, pageCount);
+        if (!candidate.accepted) {
+          refusal = `${candidate.rejectReason} (checked against the words the reader found on the scan)`;
+          reading = candidate;
+          return candidate.rejectReason || "the reading was not accepted";
+        }
+        reading = candidate;
+        return null;
+      },
+      ["ollama"],
+    );
+    for (const attempt of result.attempts) {
+      input.onNote?.("Vision model", `${attempt.provider} (${attempt.model}): ${attempt.ok ? `read ${input.docId} from ${images.length} page image${images.length === 1 ? "" : "s"} in ${(attempt.ms / 1000).toFixed(1)} s` : attempt.note}`);
+    }
+    if (!reading) return null;
+    const done = reading as DocumentReading;
+    done.modelId = `${"failed" in result ? input.model ?? cfg.ollamaModel : result.model} via ollama (vision)`;
+    done.device = "this computer";
+    if (!done.accepted && refusal) done.rejectReason = refusal;
+    return done;
   });
 }
 

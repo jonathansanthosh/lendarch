@@ -1,0 +1,26 @@
+{
+  "worksheet_id": "bce471ad-8e99-41c5-b200-9d977f0e3bfe",
+  "provider": "template",
+  "model": "fixed text",
+  "lender_summary": "Qualified with seasonal income. Seasonal wages have the required two-year history and were counted. Qualifying income is $10,416.67 a month. Debt-to-income is 35.38% against a limit of 40%.",
+  "borrower_message": "Thank you for your application. We do not need anything else from you right now.",
+  "next_steps": [],
+  "checked": "Written from the decision by fixed rules, no model used.",
+  "attempts": [
+    {
+      "provider": "ollama",
+      "model": "qwen3-vl:8b",
+      "ok": false,
+      "ms": 12,
+      "note": "Ollama is not running. Start the Ollama app, then run: ollama pull qwen3-vl:8b"
+    },
+    {
+      "provider": "local",
+      "model": "built-in",
+      "ok": false,
+      "ms": 0,
+      "note": "skipped: the built-in model is used only for page reading"
+    }
+  ],
+  "written_at": "2026-12-07T03:29:40.145Z"
+}

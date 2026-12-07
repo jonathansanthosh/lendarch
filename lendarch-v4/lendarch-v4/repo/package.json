@@ -1,0 +1,32 @@
+{
+  "name": "lendarch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "suite": "tsx scripts/run-suite.ts",
+    "suite:extended": "tsx scripts/run-extended.ts",
+    "suite:all": "tsx scripts/run-suite.ts && tsx scripts/run-extended.ts && tsx scripts/run-extended.ts --lendarch",
+    "suite:lendarch": "tsx scripts/run-extended.ts --lendarch",
+    "test:llm": "tsx scripts/test-llm.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "next": "^15.1.6",
+    "node-llama-cpp": "^3.22.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}

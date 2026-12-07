@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import fs from "fs";
 import { fromRoot } from "@/lib/paths";
+import { caseSet } from "@/lib/suite";
 import { deleteRecord, listRecords, readRecord, writeRecord } from "@/lib/store";
 import { validateLoanPackage } from "@/lib/validate";
 import type { LoanPackage } from "@/lib/types";
@@ -10,10 +11,12 @@ export const dynamic = "force-dynamic";
 export function GET(request: Request) {
   const id = new URL(request.url).searchParams.get("id");
   if (!id) return NextResponse.json({ cases: listRecords("custom_cases") });
-  if (id.startsWith("official:")) {
-    const file = id.slice("official:".length);
-    const full = fromRoot("loan_packages", file);
-    if (!fs.existsSync(full)) return NextResponse.json({ error: "Official case not found." }, { status: 404 });
+  if (id.startsWith("official:") || id.startsWith("case:")) {
+    const set = id.startsWith("official:") ? "official" : id.slice("case:".length).split(":")[0];
+    const file = id.startsWith("official:") ? id.slice("official:".length) : id.slice(`case:${set}:`.length);
+    const found = caseSet(set);
+    const full = found ? fromRoot(found.dir, file) : "";
+    if (!found || !fs.existsSync(full)) return NextResponse.json({ error: "Case not found." }, { status: 404 });
     return NextResponse.json({ loan_package: JSON.parse(fs.readFileSync(full, "utf8")) });
   }
   const saved = readRecord("custom_cases", id);
@@ -27,19 +30,9 @@ export async function POST(request: Request) {
     if (!body.case_id || !body.name || !body.loan_package) {
       return NextResponse.json({ error: "case_id, name, and loan_package are required." }, { status: 400 });
     }
-    if (!body.loan_package.applicants?.some((applicant) => applicant.role === "PRIMARY_BORROWER")) {
-      return NextResponse.json({ error: "Add a primary borrower before saving." }, { status: 400 });
-    }
     const errors = validateLoanPackage(body.loan_package);
     if (errors.length) return NextResponse.json({ error: errors.join("; ") }, { status: 400 });
-    const existing = readRecord<{ created_at?: string }>("custom_cases", body.case_id);
-    const record = {
-      case_id: body.case_id,
-      name: body.name,
-      notes: body.notes ?? "",
-      created_at: existing?.created_at ?? new Date().toISOString(),
-      loan_package: body.loan_package,
-    };
+    const record = { case_id: body.case_id, name: body.name, notes: body.notes ?? "", loan_package: body.loan_package };
     writeRecord("custom_cases", body.case_id, record);
     return NextResponse.json(record);
   } catch (error) {
