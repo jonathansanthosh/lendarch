@@ -43,6 +43,8 @@ export interface RuntimeSettings {
   webhook_enabled: boolean;
   webhook_shared_secret: string;
   document_model_uri: string;
+  /** When true, a local model may read a page docintel refused. It never decides the loan. Default on. */
+  llm_fallback: boolean;
   /** Order to try language models in: "ollama" (Qwen via Ollama), "local" (built-in Qwen2.5-3B). Both run on this computer. */
   llm_chain?: ("ollama" | "local")[];
   ollama_url?: string;

@@ -29,7 +29,8 @@
     "max_document_bytes",
     "webhook_enabled",
     "webhook_shared_secret",
-    "document_model_uri"
+    "document_model_uri",
+    "llm_fallback"
   ],
   "properties": {
     "ocr_critical_field_confidence_floor": {
@@ -145,6 +146,9 @@
     "document_model_uri": {
       "type": "string",
       "minLength": 1
+    },
+    "llm_fallback": {
+      "type": "boolean"
     },
     "llm_chain": {
       "type": "array",

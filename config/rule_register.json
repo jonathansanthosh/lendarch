@@ -180,7 +180,7 @@
       "confidence_status": "CONFIRMED",
       "auto_apply": true,
       "rulebook_outcome": "STOP_HUMAN_REVIEW",
-      "implemented_as": "REVIEW_MODEL_READ_SCAN (only with LENDARCH_LLM_FALLBACK=1)",
+      "implemented_as": "REVIEW_MODEL_READ_SCAN (only when Settings llm_fallback is on)",
       "proven_by": "X25 (scripts/test-llm.ts)"
     },
     {

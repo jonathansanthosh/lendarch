@@ -48,6 +48,7 @@
   "webhook_enabled": true,
   "webhook_shared_secret": "",
   "document_model_uri": "hf:Qwen/Qwen2.5-3B-Instruct-GGUF:Q4_K_M",
+  "llm_fallback": true,
   "llm_chain": [
     "ollama",
     "local"

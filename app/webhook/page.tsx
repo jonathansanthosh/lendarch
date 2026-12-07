@@ -23,6 +23,40 @@ interface SavedCase {
   loan_package: LoanPackage;
 }
 
+const LAST_RUN = "lendarch.webhook.last";
+
+interface LastRun {
+  choice: string;
+  worksheet: UnderwritingWorksheet | null;
+  logPackage: LoanPackage | null;
+  lines: RunLogLine[] | null;
+  error: string;
+}
+
+function readLastRun(): LastRun | null {
+  try {
+    const raw = sessionStorage.getItem(LAST_RUN);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LastRun;
+    if (!parsed || typeof parsed !== "object") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLastRun(value: LastRun) {
+  try {
+    sessionStorage.setItem(LAST_RUN, JSON.stringify(value));
+  } catch {
+    try {
+      sessionStorage.setItem(LAST_RUN, JSON.stringify({ ...value, lines: null }));
+    } catch {
+      /* the run stays on screen for this visit */
+    }
+  }
+}
+
 export default function WebhookPage() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [cases, setCases] = useState<CatalogCase[]>([]);
@@ -38,8 +72,20 @@ export default function WebhookPage() {
   const [busy, setBusy] = useState(false);
   const watch = useRef<AbortController | null>(null);
   const logAnchor = useRef<HTMLDivElement>(null);
+  const restored = useRef(false);
 
-  useEffect(() => () => watch.current?.abort(), []);
+  useEffect(() => {
+    const saved = readLastRun();
+    if (saved) {
+      if (saved.choice) setChoice(saved.choice);
+      setWorksheet(saved.worksheet);
+      setLogPackage(saved.logPackage);
+      setLines(saved.lines);
+      if (saved.error) setError(saved.error);
+    }
+    restored.current = true;
+    return () => watch.current?.abort();
+  }, []);
 
   function load() {
     fetch("/api/catalog").then((res) => res.json()).then((body) => {
@@ -53,6 +99,12 @@ export default function WebhookPage() {
     fetch("/api/settings").then((res) => res.json()).then((body) => setSecretOn(Boolean(body.settings.webhook_shared_secret)));
   }
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (!restored.current) return;
+    if (!worksheet && !logPackage && !lines?.length) return;
+    writeLastRun({ choice, worksheet, logPackage, lines, error });
+  }, [choice, worksheet, logPackage, lines, error]);
 
   const groups = useMemo(() => {
     const order: { id: string; label: string; options: { id: string; label: string }[] }[] = [];

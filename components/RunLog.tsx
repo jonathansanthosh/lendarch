@@ -30,7 +30,7 @@ export function RunLog({
   }, [shown, thinking]);
 
   return (
-    <section className="card log-card">
+    <section className="card log-card no-print">
       <div className="row" style={{ justifyContent: "space-between" }}>
         <h2 style={{ margin: 0 }}>Run log</h2>
         <span className="help">{title}</span>

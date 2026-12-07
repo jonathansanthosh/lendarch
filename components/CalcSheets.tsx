@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { PageZoom } from "@/components/PageZoom";
 import { isDocumentFile } from "@/lib/locate";
 import type { CalcInput, CalcSource, Calculation, UnderwritingWorksheet } from "@/lib/types";
 
@@ -156,12 +157,12 @@ function DocumentModal({ target, onClose }: { target: DocTarget; onClose: () => 
               </div>
             </div>
             {error && <p className="error" role="alert">{error}</p>}
-            <div style={{ position: "relative", marginTop: 8 }}>
+            <PageZoom resetKey={`${target.file_ref}:${page}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`/api/reader/page?file=${encodeURIComponent(target.file_ref)}&page=${page}`}
                 alt={`Page ${page} of ${fileName(target.file_ref)}`}
-                style={{ width: "100%", display: "block", border: "1px solid var(--line)" }}
+                draggable={false}
               />
               {showBox && target.box && size && (
                 <div
@@ -174,7 +175,7 @@ function DocumentModal({ target, onClose }: { target: DocTarget; onClose: () => 
                   }}
                 />
               )}
-            </div>
+            </PageZoom>
             <p className="help">The mark is the figure this calculation used. Other pages of the same file are available with the arrows.</p>
           </>
         )}

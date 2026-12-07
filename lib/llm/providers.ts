@@ -164,26 +164,28 @@ async function streamOllama(cfg: LlmConfig, req: LlmRequest): Promise<string> {
     const decoder = new TextDecoder();
     let pending = "";
     let full = "";
+    const take = (row: string) => {
+      if (!row.trim()) return;
+      let parsed: { message?: { content?: string } };
+      try {
+        parsed = JSON.parse(row) as { message?: { content?: string } };
+      } catch {
+        return;
+      }
+      const piece = parsed.message?.content ?? "";
+      if (!piece) return;
+      full += piece;
+      req.onDelta?.(piece);
+    };
     for (;;) {
       const step = await reader.read();
       if (step.done) break;
       pending += decoder.decode(step.value, { stream: true });
       const rows = pending.split("\n");
       pending = rows.pop() ?? "";
-      for (const row of rows) {
-        if (!row.trim()) continue;
-        let parsed: { message?: { content?: string } };
-        try {
-          parsed = JSON.parse(row) as { message?: { content?: string } };
-        } catch {
-          continue;
-        }
-        const piece = parsed.message?.content ?? "";
-        if (!piece) continue;
-        full += piece;
-        req.onDelta?.(piece);
-      }
+      for (const row of rows) take(row);
     }
+    take(pending);
     if (!full.trim()) throw new Error("empty answer");
     return full;
   } catch (error) {
@@ -283,7 +285,13 @@ export async function providerStatus(): Promise<{ provider: ProviderId; model: s
         out.push({ provider, model: cfg.ollamaModel, ready: false, note: `Ollama is not reachable at ${cfg.ollamaUrl}. Install it from ollama.com and start it.` });
       }
     } else {
-      out.push({ provider, model: "Qwen2.5-3B (built-in)", ready: process.env.LENDARCH_LLM_FALLBACK === "1", note: process.env.LENDARCH_LLM_FALLBACK === "1" ? "on for page reading" : "off; set LENDARCH_LLM_FALLBACK=1 to let models read pages docintel refused" });
+      const fallbackOn = loadSettings().llm_fallback !== false;
+      out.push({
+        provider,
+        model: "Qwen2.5-3B (built-in)",
+        ready: fallbackOn,
+        note: fallbackOn ? "on for page reading" : "off in Settings. Turn on “Read pages the reader refused” to use it when docintel cannot read a page.",
+      });
     }
   }
   return out;

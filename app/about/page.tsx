@@ -126,7 +126,7 @@ function Start() {
         <li>The JSON has to match the loan-package schema. A package that does not match is refused, and no worksheet is stored.</li>
         <li>The investor and product have to be in the guideline book. An unknown pair stops the file with <code>ERR_UNSUPPORTED_GUIDELINE</code>.</li>
         <li>Every file path has to stay inside this project. A path that tries to leave the folder is refused.</li>
-        <li>Guidelines and Settings are separate. Guidelines hold the product windows and the DTI cap. Settings hold the reading floor, the tolerances, which deposits are ignored, and which account types count as cash.</li>
+        <li>Guidelines and Settings are separate. Guidelines hold the product windows and the DTI cap. Settings hold the reading floor, the model fallback, the tolerances, which deposits are ignored, and which account types count as cash.</li>
       </ul>
     </>
   );
@@ -156,7 +156,7 @@ function Path() {
       <ul>
         <li>Code first. The engine accepts the package, picks the product, and reads digital feeds itself. It decides which pages to open and which rules apply. It never asks a model which product to use.</li>
         <li>The reader next. docintel is ordinary software: it pulls words from a PDF, a Word file, or a scan, proposes a document type, and copies figures with the page and the box they came from. It runs its own checks, such as whether a statement’s rows add up. Those checks are code. A failed check is reported. The printed total is left as printed.</li>
-        <li>The model, only in the gap. With <code>LENDARCH_LLM_FALLBACK</code> turned on, Qwen on this computer may read a page docintel refused, including handwriting when a vision model is configured. Temperature is 0. The reply has to be JSON in a fixed shape. Any dollar amount has to appear in the words already recovered from the page. A figure that is not printed is dropped.</li>
+        <li>The model, only in the gap. Settings has a switch, “Read pages the reader refused,” and it is on by default. While it is on, Qwen on this computer may read a page docintel refused, including handwriting when a vision model is configured. Temperature is 0. The reply has to be JSON in a fixed shape. Any dollar amount has to appear in the words already recovered from the page. A figure that is not printed is dropped. Turn the switch off and those pages are held for a clearer copy without asking a model. A photo under the confidence floor is held either way.</li>
         <li>Code again. The engine accepts a reading only when it is usable, then calculates income, debts, DTI, and cash. A model-read page is capped in confidence and, when that path was used, the file can be held for a person under <code>REVIEW_MODEL_READ_SCAN</code>. The same local models may later write a plain-English summary or answer a question about a finished worksheet. Those sentences are checked against the worksheet. They do not change it. The model’s thinking is written in the log and is left out of the decision.</li>
       </ul>
       <h3>When a page has been altered</h3>
@@ -243,11 +243,11 @@ function Dti() {
       <h3>Debts the statements find later</h3>
       <p>After the tradelines are added, the bank statements are scanned for a loan payment the report did not list.</p>
       <ul>
-        <li>The row has to be money going out, and the reader has to have labeled it a debt payment: a mortgage, an auto loan, a student loan, or a card.</li>
-        <li>Groceries, utilities, subscriptions, and rent are left out even when they repeat.</li>
-        <li>The same payee and the same amount have to show up in at least two different months. That floor is <code>recurring_debt_min_months</code> in Settings, and it is 2.</li>
+        <li>The row has to be money going out, and the reader has to have labeled it a debt payment: a mortgage, an auto loan, a student loan, or a card. One debit is not enough, even when the label is a loan payment. The same payee and the same amount have to show up in at least two different months. That floor is <code>recurring_debt_min_months</code> in Settings, and it is 2. A single debit can be a payoff, a one-time bill, or a misread.</li>
+        <li>Groceries, utilities, subscriptions, and rent are left out even when they repeat. Rent is the housing the borrower pays now. On a purchase it is replaced by the new loan’s PITI, which is already in the ratio. Adding the rent on top of that payment would count housing twice. A line that says rent does not show that the borrower will keep paying it after this loan.</li>
         <li>A payee and amount already on that borrower’s tradelines are skipped, so a Honda payment on the credit report is not counted twice.</li>
-        <li>Each match is written as a detected undisclosed debt and added to the monthly debts. TC12 adds $410 this way. DTI becomes 39.70%, still inside the cap, and the reason is <code>PASS_WITH_UNDISCLOSED_DEBT_INCLUDED</code>.</li>
+        <li>Each match is written as a detected undisclosed debt and added to the monthly debts. TC12 adds $410 this way: the same Toyota payment in September and again in October, missing from the credit report. DTI becomes 39.70%, still inside the cap, and the reason is <code>PASS_WITH_UNDISCLOSED_DEBT_INCLUDED</code>.</li>
+        <li>A statement whose rows do not tie to the printed ending balance is declined before this scan. “Other debts counted —” on that file means the total was never calculated. The housing figure beside it is still the PITI from the package.</li>
       </ul>
       <h3>Cash to close</h3>
       <ul>
@@ -323,7 +323,7 @@ function Technology() {
     <>
       <h2>What does the work at each step</h2>
       <p>
-        <Link href="/guidelines">Guidelines</Link> hold the windows, the history requirements, and the DTI cap for each investor and product. <Link href="/settings">Settings</Link> hold the confidence floor, the review thresholds, the tolerances, which deposit phrases are ignored, and which account types count as cash. Both are JSON on this desk. Changing a setting changes the next run. It does not rewrite a worksheet already stored.
+        <Link href="/guidelines">Guidelines</Link> hold the windows, the history requirements, and the DTI cap for each investor and product. <Link href="/settings">Settings</Link> hold the confidence floor, the model fallback, the review thresholds, the tolerances, which deposit phrases are ignored, and which account types count as cash. Both are JSON on this desk. Changing a setting changes the next run. It does not rewrite a worksheet already stored.
       </p>
       <h3>Code, then a reader, then code</h3>
       <p>
@@ -332,7 +332,7 @@ function Technology() {
       <ul>
         <li>The first code is the engine. It validates the package, selects the guideline, reads Tier 1 JSON, chooses which documents matter, and later performs every calculation. Its output is the worksheet schema: outcome, reason, income lines, debts, assets, excluded tradelines, discovered debts, missing documents, queues, and the trace.</li>
         <li>The reader is docintel, a Python program on this machine. It proposes figures and attaches the page and the box. It also runs self-checks and returns a document-type confidence. The engine accepts a figure when the reading is usable and the photo floor, when there is a photo, has passed.</li>
-        <li>The model is off unless <code>LENDARCH_LLM_FALLBACK</code> is set. When it is on, Qwen through Ollama is tried first, then the built-in Qwen2.5-3B running in this process. Weights for the built-in model live under <code>models/</code> on this computer. Temperature is 0. The reply is constrained to a JSON grammar whose schema has fields for copied figures and no field for an outcome, a DTI, or a reason. A copied dollar that does not appear in the recovered text is dropped. Handwriting can use a vision model, and that reading is still capped and sent to a person.</li>
+        <li>Page reading by a model follows “Read pages the reader refused” in <Link href="/settings">Settings</Link>. That switch is on by default. Turn it off and a page docintel refused is held for a clearer copy. While it is on, Qwen through Ollama is tried first, then the built-in Qwen2.5-3B running in this process. Weights for the built-in model live under <code>models/</code> on this computer. Temperature is 0. The reply is constrained to a JSON grammar whose schema has fields for copied figures and no field for an outcome, a DTI, or a reason. A copied dollar that does not appear in the recovered text is dropped. Handwriting can use a vision model, and that reading is still capped and sent to a person.</li>
         <li>The last code is the engine again. Ledger math, frequency conversion, averaging, DTI, and cash to close are ordinary arithmetic, written into the trace as the exact steps. There is no confidence percent on the division. The inputs carry the confidence. The arithmetic is exact.</li>
         <li>After the worksheet exists, the same local models may write the plain-English summary and answer “Ask about this decision.” Those answers are grounded on the worksheet. A sentence that invents a figure the worksheet does not contain is rejected. The loan result stays as the engine wrote it.</li>
       </ul>
@@ -364,7 +364,7 @@ function Technology() {
       <h3>What stays on this computer</h3>
       <ul>
         <li>The page reader, the OCR program, the Word reader, and the zip unpacker run locally.</li>
-        <li>The optional model runs locally. The first time the built-in model is used, its weights are downloaded into <code>models/</code> and then reused. A run with the fallback off never loads that model.</li>
+        <li>The optional model runs locally. The first time the built-in model is used, its weights are downloaded into <code>models/</code> and then reused. With “Read pages the reader refused” turned off, a run never loads that model to read a page.</li>
         <li>Test packages, guidelines, and settings are files in this project. The engine refuses a document path that leaves the project directory.</li>
         <li>The desk does not call Equifax, Experian, TransUnion, or an appraisal or title service. Those results, when the scenario includes them, are already inside the package someone posted.</li>
       </ul>
@@ -384,7 +384,6 @@ function Gaps() {
         <li>PDF, .docx, JPEG, PNG, TIFF, HEIC, HEIF, and a zip of those are read. WebP, GIF, a spreadsheet, and an old .doc are not.</li>
         <li>A password-protected PDF or zip is not opened. The log says the file was held.</li>
         <li>A zip inside a zip is left closed. Nested archives have to be unpacked by the sender.</li>
-        <li>A scan or photo needs Tesseract OCR 5 installed on this computer. Without that program, a text PDF still reads, and a low-quality photo can still be held by the photo score, but a scan that depends on OCR cannot be read.</li>
         <li>The optional model, when it is used on a normal page, sees the words already recovered. It does not get a second look at the pixels unless the handwriting path calls a vision model.</li>
         <li>A blurry photo under the floor is held. The desk asks for a clearer copy. It does not guess the dollars.</li>
         <li>A combined PDF is split when the reader can see the boundaries. A page that mixes two documents without a clear break can be read as one.</li>

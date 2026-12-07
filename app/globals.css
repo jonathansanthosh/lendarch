@@ -119,6 +119,11 @@ button:disabled { opacity: 0.55; cursor: wait; }
 
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px; }
+tr.debt-head td { border-bottom: 0; padding-bottom: 4px; }
+tr.debt-part td { border-bottom: 0; padding-top: 2px; padding-bottom: 2px; color: var(--muted); font-size: 13px; }
+tr.debt-part td:first-child { padding-left: 28px; }
+tr.debt-part:has(+ :not(.debt-part)) td,
+tr.debt-part:last-child td { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 th { color: var(--muted); font-weight: 600; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
 tr.clickable { cursor: pointer; }
 tr.clickable:hover { background: rgba(255, 250, 243, 0.7); }
@@ -381,6 +386,12 @@ button.doc-pill {
   font-weight: 650;
 }
 button.doc-pill:hover { background: var(--ink); color: white; border-color: var(--ink); }
+.page-zoom-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.page-zoom-frame { overflow: hidden; border: 1px solid var(--line); background: #f4efe6; cursor: zoom-in; touch-action: none; }
+.page-zoom-frame.zoomed { cursor: grab; }
+.page-zoom-frame.dragging { cursor: grabbing; }
+.page-zoom-stage { transform-origin: 0 0; position: relative; width: 100%; }
+.page-zoom-stage img { width: 100%; display: block; }
 .doc-modal-back { position: fixed; inset: 0; z-index: 50; background: rgba(28, 22, 16, 0.55); display: flex; justify-content: center; align-items: flex-start; padding: 28px 16px; overflow: auto; }
 .doc-modal { background: var(--card); width: min(880px, 100%); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
 tr.clickable:focus-visible { outline: 3px solid #2f6fb3; outline-offset: -3px; }
@@ -393,18 +404,28 @@ tr.clickable:focus-visible { outline: 3px solid #2f6fb3; outline-offset: -3px; }
   .report-sticky { transition: none; }
 }
 
+.print-view { display: none; }
+
 @media print {
-  .rail, .no-print, .report-sticky { display: none !important; }
+  .rail, .no-print, .report-sticky, .calc-trace, .doc-modal-back { display: none !important; }
   .print-only { display: block !important; }
-  .collapsible-body[hidden] { display: block !important; }
   .collapsible-head .chevron { display: none; }
   .review-step > p { display: none; }
   .app { display: block !important; }
   .main { padding: 0 !important; max-width: none !important; }
-  .card, .banner { box-shadow: none !important; break-inside: avoid; }
-  details { display: block; }
-  details > * { display: block; }
+  .card, .banner { box-shadow: none !important; }
+  tr, .calc-sheet, .checklist li { break-inside: avoid; }
+  pre { max-height: none !important; overflow: visible !important; white-space: pre-wrap; }
+  button, button.metric.linklike { background: none !important; border: none !important; padding: 0 !important; color: inherit !important; box-shadow: none !important; }
   body { background: white; }
+  body:has(.print-view) > :not(.print-view) { display: none !important; }
+  body:has(.print-view) > .print-view {
+    display: block !important;
+    background: white;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* ---------- integration demo ---------- */

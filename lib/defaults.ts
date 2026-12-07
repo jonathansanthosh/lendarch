@@ -42,6 +42,7 @@ export const DEFAULT_SETTINGS: RuntimeSettings = {
   webhook_enabled: true,
   webhook_shared_secret: "",
   document_model_uri: DEFAULT_DOCUMENT_MODEL,
+  llm_fallback: true,
   llm_chain: ["ollama", "local"],
   ollama_url: "http://127.0.0.1:11434",
   ollama_model: "qwen3-vl:8b",

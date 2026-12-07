@@ -269,7 +269,7 @@ export async function testBuiltInModel(modelId = DEFAULT_DOCUMENT_MODEL): Promis
   const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.toLowerCase().endsWith(".gguf")) : [];
   const model = "Qwen2.5-3B (built-in)";
   if (!files.some((name) => name.toLowerCase().includes("qwen"))) {
-    return { ok: false, ms: 0, model, message: "The built-in model is not on this computer yet. It downloads (about 2 GB) the first time a page needs it, only when LENDARCH_LLM_FALLBACK=1." };
+    return { ok: false, ms: 0, model, message: "The built-in model is not on this computer yet. It downloads (about 2 GB) the first time a page needs it, and only when “Read pages the reader refused” is on in Settings." };
   }
   const started = Date.now();
   try {

@@ -30,7 +30,7 @@ Test IDs: `TC01`–`TC12` are the sponsor's official cases (`npm run suite`). `X
 | Table 12 statuses: INSUFFICIENT_EVIDENCE, NOT_ELIGIBLE, NEEDS_REVIEW, CALCULATED | Done | Each income component has `status` and `rule_ref`; NEEDS_REVIEW holds use `REVIEW_*` reason codes | X08, X11, X14 |
 | Table 12: missing proof is not a rejection | Done | No provable income + missing documents gives `INCOMPLETE_REQUEST_DOCS`, not a DTI failure | X16 |
 | Table 13 Paystub and W-2 conflict → review | Done | `REVIEW_PAYSTUB_W2_CONFLICT` | X11 |
-| A scan or photo read by a model is never approved without a person | Done | `REVIEW_MODEL_READ_SCAN` (only with `LENDARCH_LLM_FALLBACK=1`); every figure must be in the OCR words | X25 in `scripts/test-llm.ts` |
+| A scan or photo read by a model is never approved without a person | Done | `REVIEW_MODEL_READ_SCAN` (only when Settings `llm_fallback` is on); every figure must be in the OCR words | X25 in `scripts/test-llm.ts` |
 | Table 13 Bank deposits differ from net pay → review | Partial | Flag `ERR_PAYSTUB_ACH_DEPOSIT_MISMATCH` | TC08 |
 | Table 13 Missing verbal VOE / PCV → provisional | Roadmap | Needs a VOE data source | — |
 | §7.1 Borrower-facing messages | Done | `borrower_requests[]`, shown under "What to ask the borrower" with a copy button | X04, X10, X14, X15 |

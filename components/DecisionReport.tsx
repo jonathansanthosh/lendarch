@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { exactTime, timeAgo } from "@/lib/format";
 import { CalcSheets } from "@/components/CalcSheets";
+import { clearPrintView, mountPrintView } from "@/components/print-report";
 import { CalcTrace, ConfidenceCard, DepositsPanel, IncomeComparison, MonthStrip, PrintAppendix } from "@/components/ReportPanels";
 import { evidenceFind, incomeFind, isDocumentFile, readerHref } from "@/lib/locate";
 import { HUMAN_ACTION, QUEUES, reasonText, stageOf, STAGE_LABEL, type Stage } from "@/lib/reasons";
@@ -448,13 +449,13 @@ function WhatsNeeded({ ws, stage }: { ws: UnderwritingWorksheet; stage: Stage })
 
 /* ---------- the slim header shown once the banner scrolls away ---------- */
 
-function StickyHeader({ names, stage, dti, limit, show }: { names: string; stage: Stage; dti: number | null; limit: number | null; show: boolean }) {
+function StickyHeader({ names, stage, dti, limit, show, onPrint }: { names: string; stage: Stage; dti: number | null; limit: number | null; show: boolean; onPrint: () => void }) {
   return (
     <div className={`report-sticky no-print ${show ? "shown" : ""}`} aria-hidden={!show}>
       <strong className="report-sticky-name">{names}</strong>
       <span className={`badge ${STAGE_CLASS[stage]}`}>{STAGE_LABEL[stage]}</span>
       <span className="help">DTI {dti === null ? "—" : `${dti}%`}{limit !== null ? ` of ${limit}%` : ""}</span>
-      <button type="button" className="secondary small" tabIndex={show ? 0 : -1} onClick={() => window.print()} style={{ marginLeft: "auto" }}>
+      <button type="button" className="secondary small" tabIndex={show ? 0 : -1} onClick={onPrint} style={{ marginLeft: "auto" }}>
         Print
       </button>
     </div>
@@ -466,6 +467,32 @@ function StickyHeader({ names, stage, dti, limit, show }: { names: string; stage
 function openCalc(ws: UnderwritingWorksheet, setTraceId: (id: string) => void, label: RegExp) {
   const found = (ws.calculations ?? []).find((record) => label.test(record.label));
   if (found) setTraceId(found.id);
+}
+
+/** Counted debts that add up to "Other debts counted". Excluded tradelines stay off this list. */
+function debtParts(ws: UnderwritingWorksheet): { id: string; label: string; value: number; calcId: string }[] {
+  if (ws.borrower_monthly_debts === null) return [];
+  const record = (ws.calculations ?? []).find((item) => item.label === "Total monthly debts");
+  if (!record) return [];
+  const lines = record.inputs.filter((input) => input.counted !== false);
+  const sum = lines.reduce((total, line) => total + line.value, 0);
+  if (Math.abs(sum - ws.borrower_monthly_debts) > 0.02) return [];
+  return lines.map((line, index) => ({
+    id: line.calc_id ?? `${line.label}-${index}`,
+    label: line.label,
+    value: line.value,
+    calcId: line.calc_id ?? record.id,
+  }));
+}
+
+function debtName(label: string): { name: string; source: string } {
+  const fromCredit = /, credit report$/.test(label);
+  const name = label
+    .replace(/, credit report$/, "")
+    .replace(/_/g, " ")
+    .replace(/\bauto installment\b/i, "auto loan")
+    .replace(/\brevolving credit\b/i, "credit card");
+  return { name, source: fromCredit ? "Credit report" : "Bank statements" };
 }
 
 export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorksheet }) {
@@ -480,8 +507,30 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
   const income = ws.outcome !== "QUALIFIED" && !ws.gross_monthly_qualifying_income ? null : ws.gross_monthly_qualifying_income;
   const stated = ws.stated_monthly_income ?? null;
   const assetsShort = (ws.asset_shortfall_amount ?? 0) > 0;
+  const debts = debtParts(ws);
+  const debtCalc = (ws.calculations ?? []).find((item) => item.label === "Total monthly debts");
   const bannerRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
   const [pastBanner, setPastBanner] = useState(false);
+  const printTitle = `${ws.loan_id} ${names}`.trim();
+
+  const printReport = useCallback(() => {
+    if (reportRef.current) mountPrintView(reportRef.current, printTitle);
+    window.print();
+  }, [printTitle]);
+
+  useEffect(() => {
+    const onBefore = () => {
+      if (reportRef.current && !document.querySelector(".print-view")) mountPrintView(reportRef.current, printTitle);
+    };
+    window.addEventListener("beforeprint", onBefore);
+    window.addEventListener("afterprint", clearPrintView);
+    return () => {
+      window.removeEventListener("beforeprint", onBefore);
+      window.removeEventListener("afterprint", clearPrintView);
+      clearPrintView();
+    };
+  }, [printTitle]);
 
   useEffect(() => {
     const el = bannerRef.current;
@@ -507,8 +556,8 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
   if (ws.excluded_tradeline_ids.length) why.push(`Not counted: ${ws.excluded_tradeline_ids.join(", ")}, which belong to a non-borrowing spouse.`);
 
   return (
-    <div className="report">
-      <StickyHeader names={names} stage={stage} dti={ws.dti_percent} limit={ws.max_dti_percent} show={pastBanner} />
+    <div className="report" ref={reportRef}>
+      <StickyHeader names={names} stage={stage} dti={ws.dti_percent} limit={ws.max_dti_percent} show={pastBanner} onPrint={printReport} />
 
       <div ref={bannerRef} className={`banner ${stage}`}>
         <div>
@@ -527,7 +576,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
             {ws.rule_version ? ` · rules ${ws.rule_version}` : ""}
           </div>
           <div className="help print-only">Decided {exactTime(ws.evaluated_at)}</div>
-          <button className="secondary small no-print" style={{ marginTop: 8 }} onClick={() => window.print()}>
+          <button type="button" className="secondary small no-print" style={{ marginTop: 8 }} onClick={printReport}>
             Print or save as PDF
           </button>
         </div>
@@ -630,8 +679,34 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
         <table className="table">
           <tbody>
             <tr><td>Proposed housing payment (PITI)</td><td style={{ textAlign: "right" }}>{usd(ws.proposed_piti)}</td></tr>
-            <tr><td>Other debts counted</td><td style={{ textAlign: "right" }}>{usd(ws.borrower_monthly_debts)}</td></tr>
-            {ws.detected_undisclosed_debts.map((d) => (
+            <tr className={debts.length || (ws.borrower_monthly_debts === 0 && debtCalc) ? "debt-head" : undefined}>
+              <td>Other debts counted</td>
+              <td style={{ textAlign: "right" }}>
+                {debtCalc && ws.borrower_monthly_debts !== null ? (
+                  <button type="button" className="linklike" onClick={() => setTraceId(debtCalc.id)}>{usd(ws.borrower_monthly_debts)}</button>
+                ) : (
+                  usd(ws.borrower_monthly_debts)
+                )}
+              </td>
+            </tr>
+            {debts.map((part) => {
+              const named = debtName(part.label);
+              return (
+                <tr key={part.id} className="debt-part">
+                  <td>
+                    {named.name}
+                    <span className="help"> · {named.source}</span>
+                  </td>
+                  <td style={{ textAlign: "right" }}>
+                    <button type="button" className="linklike" onClick={() => setTraceId(part.calcId)}>{usd(part.value)}</button>
+                  </td>
+                </tr>
+              );
+            })}
+            {debts.length === 0 && ws.borrower_monthly_debts === 0 && debtCalc && (
+              <tr className="debt-part"><td className="help" colSpan={2}>No other monthly debts were counted.</td></tr>
+            )}
+            {debts.length === 0 && ws.detected_undisclosed_debts.map((d) => (
               <tr key={d.payee}><td className="help">Includes {d.payee}, found in bank statements but not on the credit report</td><td style={{ textAlign: "right" }}>{usd(d.monthly_amount)}</td></tr>
             ))}
             {ws.excluded_tradeline_ids.length > 0 && (
@@ -704,7 +779,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
         </ol>
       </Section>
 
-      <Section id="json" title="Raw worksheet JSON" meta="what the API returns to other systems" defaultOpen={false} noPrint>
+      <Section id="json" title="Raw worksheet JSON" meta="what the API returns to other systems" defaultOpen={false}>
         <pre style={{ whiteSpace: "pre-wrap", fontSize: 12 }}>{JSON.stringify(ws, null, 2)}</pre>
       </Section>
 

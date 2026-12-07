@@ -348,7 +348,7 @@ All 20 PDF documents in `tier2_docs/` are read completely, and the low-resolutio
 - A `misread`, `repaired_needs_review` or `incomplete` statement is refused. The engine holds the file with `INCOMPLETE_REQUEST_DOCS` and says why: "rows do not reconcile to the printed balances... Figures were not guessed. Send a clearer copy."
 - A photo below the image-confidence floor (TC03) is held before any of its figures are used.
 
-The old LLM reader is still in the code (`lib/document-model.ts`). It runs only if you set `LENDARCH_LLM_FALLBACK=1`, and only for a page docintel could not read. Even then, the original grounding rule stays: any figure the model returns that is not printed on the page is thrown away.
+The old LLM reader is still in the code (`lib/document-model.ts`). It runs when Settings has “Read pages the reader refused” on (`llm_fallback`, on by default), and only for a page docintel could not read. Even then, the original grounding rule stays: any figure the model returns that is not printed on the page is thrown away.
 
 ### 5.13 The Document reader page and the API
 
@@ -463,7 +463,7 @@ Environment variables:
 |---|---|---|
 | `LENDARCH_PYTHON` | `python3` | Which Python the engine calls |
 | `DOCINTEL_URL` | unset | Call the reader over HTTP instead of a child process |
-| `LENDARCH_LLM_FALLBACK` | unset | `1` lets the local LLM try pages docintel refused |
+| `llm_fallback` | `true` | Settings switch “Read pages the reader refused.” Off holds a page docintel refused without asking a model. |
 | `DOCINTEL_OCR_CLEAN` | `none` | OCR cleanup experiment: `none`, `soft`, `hard` |
 | `DOCINTEL_PSM`, `DOCINTEL_OCR_DPI` | `4`, `300` | Tesseract settings used in the experiments |
 
@@ -555,7 +555,7 @@ On a NEEDS_REVIEW report the underwriter records a decision (approve, approve wi
 
 Models are helpers. They never decide a loan and never calculate a number. They do two jobs:
 
-1. **Read a page the code could not** (only when `LENDARCH_LLM_FALLBACK=1`). Every figure the model returns must be printed on the page, or the reading is refused and the next model is tried.
+1. **Read a page the code could not** (only when Settings `llm_fallback` is on, which it is by default). Every figure the model returns must be printed on the page, or the reading is refused and the next model is tried.
 2. **Write the plain-English summary** on each decision report, plus a message for the borrower. Code checks that every number and date in it appears in the decision, and that a file that was not approved is never called approved. If the model fails the check, a fixed template written from the same decision is used.
 
 Order (Settings, Language models): `ollama` (Qwen3-VL on your computer), then `local` (the built-in Qwen2.5-3B, page reading only). Both run on your computer. **No cloud model is used, so borrower data never leaves the machine.**

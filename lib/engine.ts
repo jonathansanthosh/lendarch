@@ -820,7 +820,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
   const documents = await expandZips(pkg.verification_evidence.tier_2_uploaded_documents, settings, trace, illegible);
   const lowConfidenceDocs: { docId: string; fileRef: string; score: number }[] = [];
   const handwrittenDocs: { docId: string; fileRef: string; pages: number[]; read: boolean }[] = [];
-  const llmFallbackOn = process.env.LENDARCH_LLM_FALLBACK === "1";
+  const llmFallbackOn = settings.llm_fallback !== false;
   /**
    * Score a docintel reading (extraction confidence only) and decide whether its figures may be used:
    * not when the document looks handwritten, and not when it scores below the lender's minimum.
@@ -935,8 +935,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
       }
       pageText = pdf.text || "No text layer was found in this PDF.";
     }
-    // Code first: the deterministic reader. The local LLM is only a fallback, and only when enabled.
-    const llmFallback = process.env.LENDARCH_LLM_FALLBACK === "1";
+    // Code first: the deterministic reader. The local model is only a fallback, and only when Settings allow it.
     let isScan = isImage || /^No text layer/.test(pageText);
     let readerRefusal = "";
     if (docintelAvailable()) {
@@ -1054,20 +1053,20 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
         if (result.quality?.ocr) isScan = true;
         readerRefusal = taken.reason;
         trace.push({ step: "Reader decision", detail: `Not accepted: ${taken.reason}` });
-        if (!llmFallback) {
+        if (!llmFallbackOn) {
           illegible.push(`${doc.doc_id} (${doc.file_ref}) ${taken.reason}`);
           trace.push({
             step: "Document model",
-            detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel could not use the page, and model fallback is off.`,
+            detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel could not use the page, and model fallback is off in Settings.`,
           });
           continue;
         }
-        trace.push({ step: "Reader decision", detail: "Model fallback is on (LENDARCH_LLM_FALLBACK=1), so a model on this computer will try this page." });
-      } else if (!llmFallback) {
+        trace.push({ step: "Reader decision", detail: "Model fallback is on in Settings, so a model on this computer will try this page." });
+      } else if (!llmFallbackOn) {
         illegible.push(`${doc.doc_id} (${doc.file_ref}) could not be read: ${readError}`);
         trace.push({
           step: "Document model",
-          detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel failed, and model fallback is off.`,
+            detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel failed, and model fallback is off in Settings.`,
         });
         continue;
       }

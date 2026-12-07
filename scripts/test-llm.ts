@@ -20,6 +20,7 @@ import { llmConfig, runChain } from "../lib/llm/providers";
 import { underwrite } from "../lib/engine";
 import { shutdownOcr } from "../lib/image-confidence";
 import { fromRoot } from "../lib/paths";
+import { loadSettings, saveSettings } from "../lib/store";
 import type { LoanPackage } from "../lib/types";
 
 let failures = 0;
@@ -142,25 +143,29 @@ async function main() {
   // 9. X25: a scanned paystub docintel refuses (the Net Pay label is covered). A vision model reads it.
   const x25 = JSON.parse(fs.readFileSync(fromRoot("samples", "extended", "x25", "X25_scanned_paystub_model_read_review.json"), "utf8")) as LoanPackage;
   const stub = { thinking: "A biweekly paystub for Jennifer Johnson at Kestrel Logistics Inc. The net pay label is covered but the amount is readable.", document_type: "paystub", confidence: 0.86, employee: "Jennifer Johnson", employer: "Kestrel Logistics Inc", pay_date: "2026-11-27", frequency: "BIWEEKLY", base: 2600, overtime: 0, bonus: 0, gross: 2600, net: 2524.47, one_time: false };
-  delete process.env.LENDARCH_LLM_FALLBACK;
-  const held = await underwrite(x25, "test-llm");
-  check("X25 without model fallback: scan held, nothing guessed", held.outcome === "INCOMPLETE_REQUEST_DOCS" && held.reason_code.startsWith("ERR_"), `${held.outcome} ${held.reason_code}`);
-  process.env.LENDARCH_LLM_FALLBACK = "1";
-  sent.length = 0;
-  fakeNetwork(() => ollamaSays({ ...stub, net: 2542.47 }));
-  const refused = await underwrite(x25, "test-llm");
-  check("X25 vision reading with a figure not in the OCR words refused", refused.outcome === "INCOMPLETE_REQUEST_DOCS" && refused.reason_code === held.reason_code && refused.missing_or_illegible_items.some((i) => /model's reading was also refused/.test(i)), `${refused.outcome} ${refused.reason_code} ${refused.missing_or_illegible_items.join(" | ")}`);
-  const visionCall = sent.find((x) => x.url.endsWith("/api/chat"));
-  const visionBody = visionCall ? (JSON.parse(visionCall.body) as { messages: { images?: string[] }[] }) : null;
-  check("X25 page image sent only to Ollama on this computer", !!visionBody?.messages.some((m) => (m.images?.length ?? 0) > 0) && sent.every((x) => isLocal(x.url)), sent.map((x) => x.url).join(", "));
-  fakeNetwork(() => ollamaSays(stub));
-  const x25ws = await underwrite(x25, "test-llm");
-  check("X25 grounded vision reading -> underwriter review, never approved", x25ws.reason_code === "REVIEW_MODEL_READ_SCAN" && x25ws.requires_human_review === true && x25ws.decision !== "APPROVE", `${x25ws.outcome} ${x25ws.reason_code} ${x25ws.decision}`);
-  check("X25 income from the model's reading matches X07", x25ws.gross_monthly_qualifying_income === 5633.33, String(x25ws.gross_monthly_qualifying_income));
-  const ev = x25ws.evidence?.find((e) => e.id === "DOC-01");
-  check("X25 evidence row names the model that read it", !!ev && /via ollama \(vision\)/.test(ev.read_by) && ev.status === "used", JSON.stringify(ev));
-  check("X25 borrower is told in plain words", (x25ws.borrower_requests ?? []).some((r) => /scan or photo/.test(r) && !/REVIEW_|model/i.test(r)), JSON.stringify(x25ws.borrower_requests));
-  delete process.env.LENDARCH_LLM_FALLBACK;
+  const savedSettings = loadSettings();
+  try {
+    saveSettings({ ...savedSettings, llm_fallback: false });
+    const held = await underwrite(x25, "test-llm");
+    check("X25 without model fallback: scan held, nothing guessed", held.outcome === "INCOMPLETE_REQUEST_DOCS" && held.reason_code.startsWith("ERR_"), `${held.outcome} ${held.reason_code}`);
+    saveSettings({ ...savedSettings, llm_fallback: true });
+    sent.length = 0;
+    fakeNetwork(() => ollamaSays({ ...stub, net: 2542.47 }));
+    const refused = await underwrite(x25, "test-llm");
+    check("X25 vision reading with a figure not in the OCR words refused", refused.outcome === "INCOMPLETE_REQUEST_DOCS" && refused.reason_code === held.reason_code && refused.missing_or_illegible_items.some((i) => /model's reading was also refused/.test(i)), `${refused.outcome} ${refused.reason_code} ${refused.missing_or_illegible_items.join(" | ")}`);
+    const visionCall = sent.find((x) => x.url.endsWith("/api/chat"));
+    const visionBody = visionCall ? (JSON.parse(visionCall.body) as { messages: { images?: string[] }[] }) : null;
+    check("X25 page image sent only to Ollama on this computer", !!visionBody?.messages.some((m) => (m.images?.length ?? 0) > 0) && sent.every((x) => isLocal(x.url)), sent.map((x) => x.url).join(", "));
+    fakeNetwork(() => ollamaSays(stub));
+    const x25ws = await underwrite(x25, "test-llm");
+    check("X25 grounded vision reading -> underwriter review, never approved", x25ws.reason_code === "REVIEW_MODEL_READ_SCAN" && x25ws.requires_human_review === true && x25ws.decision !== "APPROVE", `${x25ws.outcome} ${x25ws.reason_code} ${x25ws.decision}`);
+    check("X25 income from the model's reading matches X07", x25ws.gross_monthly_qualifying_income === 5633.33, String(x25ws.gross_monthly_qualifying_income));
+    const ev = x25ws.evidence?.find((e) => e.id === "DOC-01");
+    check("X25 evidence row names the model that read it", !!ev && /via ollama \(vision\)/.test(ev.read_by) && ev.status === "used", JSON.stringify(ev));
+    check("X25 borrower is told in plain words", (x25ws.borrower_requests ?? []).some((r) => /scan or photo/.test(r) && !/REVIEW_|model/i.test(r)), JSON.stringify(x25ws.borrower_requests));
+  } finally {
+    saveSettings(savedSettings);
+  }
 
   // 10. Across every call above, nothing was sent anywhere but this computer.
   check("every request went to this computer", sent.length > 0 && sent.every((s) => isLocal(s.url)), sent.filter((s) => !isLocal(s.url)).map((s) => s.url).join(", "));

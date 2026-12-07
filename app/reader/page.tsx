@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { PageZoom } from "@/components/PageZoom";
 import type { DocintelPlace, DocintelResult } from "@/lib/docintel";
 
 type Box = { page: number; box: number[] };
@@ -226,9 +227,9 @@ export default function ReaderPage() {
                 </button>
               </div>
             </div>
-            <div style={{ position: "relative", width: "100%" }}>
+            <PageZoom resetKey={`${file}:${page}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/reader/page?file=${encodeURIComponent(file)}&page=${page}`} alt={`Page ${page} of ${file.split("/").pop()}`} style={{ width: "100%", display: "block", border: "1px solid var(--line)" }} />
+              <img src={`/api/reader/page?file=${encodeURIComponent(file)}&page=${page}`} alt={`Page ${page} of ${file.split("/").pop()}`} draggable={false} />
               {focus && focus.page === page && pageInfo && (
                 <div
                   className={`reader-highlight${uncertain ? " uncertain" : ""}`}
@@ -240,7 +241,7 @@ export default function ReaderPage() {
                   }}
                 />
               )}
-            </div>
+            </PageZoom>
           </div>
 
           <div className="grid">

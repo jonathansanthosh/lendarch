@@ -41,6 +41,13 @@ export const SETTING_FIELDS: SettingField[] = [
     kind: "string",
   },
   {
+    key: "llm_fallback",
+    group: "Language models",
+    label: "Read pages the reader refused",
+    help: "On by default. When docintel cannot use a page, a model on this computer may read it. The model never approves the loan, and a reading it produces still goes to a person. Turn this off to hold those pages for a clearer copy without asking a model. A photo below the confidence floor is held either way.",
+    kind: "boolean",
+  },
+  {
     key: "llm_chain",
     group: "Language models",
     label: "Model order",
