@@ -36,6 +36,8 @@ export interface LlmRequest {
   images?: string[];
   /** Use this Ollama model instead of the one in Settings (handwriting is read only by Qwen3-VL). */
   model?: string;
+  /** Called with each piece of the answer as Ollama writes it. */
+  onDelta?: (chunk: string) => void;
 }
 
 export interface LlmAttempt {
@@ -110,6 +112,7 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
 }
 
 export async function callOllama(cfg: LlmConfig, req: LlmRequest): Promise<string> {
+  if (req.onDelta) return streamOllama(cfg, req);
   const data = (await postJson(
     `${cfg.ollamaUrl}/api/chat`,
     {
@@ -130,6 +133,65 @@ export async function callOllama(cfg: LlmConfig, req: LlmRequest): Promise<strin
   const text = data.message?.content ?? "";
   if (!text.trim()) throw new Error("empty answer");
   return text;
+}
+
+/** Read Ollama's streamed chat and hand each text piece to onDelta as it arrives. */
+async function streamOllama(cfg: LlmConfig, req: LlmRequest): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cfg.timeoutMs);
+  try {
+    const res = await fetch(`${cfg.ollamaUrl}/api/chat`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: cfg.ollamaModel,
+        stream: true,
+        think: false,
+        format: req.schema ?? undefined,
+        options: { temperature: 0, num_predict: req.maxTokens ?? 1200 },
+        messages: [
+          { role: "system", content: req.system },
+          req.images?.length ? { role: "user", content: req.prompt, images: req.images } : { role: "user", content: req.prompt },
+        ],
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok || !res.body) {
+      const text = await res.text();
+      throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = "";
+    let full = "";
+    for (;;) {
+      const step = await reader.read();
+      if (step.done) break;
+      pending += decoder.decode(step.value, { stream: true });
+      const rows = pending.split("\n");
+      pending = rows.pop() ?? "";
+      for (const row of rows) {
+        if (!row.trim()) continue;
+        let parsed: { message?: { content?: string } };
+        try {
+          parsed = JSON.parse(row) as { message?: { content?: string } };
+        } catch {
+          continue;
+        }
+        const piece = parsed.message?.content ?? "";
+        if (!piece) continue;
+        full += piece;
+        req.onDelta?.(piece);
+      }
+    }
+    if (!full.trim()) throw new Error("empty answer");
+    return full;
+  } catch (error) {
+    if ((error as Error).name === "AbortError") throw new Error(`timed out after ${Math.round(cfg.timeoutMs / 1000)} s`);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** An Ollama error in words a loan officer can act on. */

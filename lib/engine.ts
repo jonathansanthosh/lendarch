@@ -45,7 +45,6 @@ import type {
   Tier1Ref,
   Tier2Ref,
   TraceStep,
-  Tradeline,
   UnderwritingWorksheet,
   UndisclosedDebt,
 } from "./types";
@@ -711,7 +710,6 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
   const trace: { step: string; detail: string }[] = [];
   const pushTrace = trace.push.bind(trace);
   trace.push = ((...items: { step: string; detail: string }[]) => {
-    progress?.thinking?.("");
     for (const item of items) progress?.note?.(item.step, item.detail);
     return pushTrace(...items);
   }) as typeof trace.push;
@@ -869,7 +867,14 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     if (!llmFallbackOn) return true;
     const model = /qwen3-vl/i.test(settings.ollama_model ?? "") ? settings.ollama_model! : "qwen3-vl:8b";
     trace.push({ step: "Vision model", detail: `Model fallback is on, so ${model} on this computer reads the handwriting. Its figures stay at or below the review threshold and a person confirms them.` });
-    const seen = await readScanWithVision({ docId, fileRef, fullPath: full, model, onNote: (step, detail) => trace.push({ step, detail }) });
+    const seen = await readScanWithVision({
+      docId,
+      fileRef,
+      fullPath: full,
+      model,
+      onNote: (step, detail) => trace.push({ step, detail }),
+      onThinking: (text) => progress?.thinking?.(text),
+    });
     if (!seen?.accepted) return true;
     trace.push(...readingTrace(seen, docId, fileRef));
     docMeta.set(docId, { fileRef, method: "model", photoScore: null, confidence: documentConfidence({ method: "model", lowestField: fieldConfidence("model", undefined, minDocConfidence) }) });
@@ -1011,6 +1016,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
           if (!usable) return;
           useTaken(takenPart, doc.file_ref, subId);
           trace.push({ step: "Reader decision", detail: `${subId}: ${takenPart.summary}` });
+          trace.push({ step: "Document model", detail: `The language model was not asked to read ${name}. Docintel accepted this part from the ${sub.quality?.ocr ? "scan" : "text layer"}.` });
         });
         continue;
       }
@@ -1039,6 +1045,10 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
             useTaken(taken, doc.file_ref, doc.doc_id);
             trace.push({ step: "Reader decision", detail: taken.summary });
           }
+          trace.push({
+            step: "Document model",
+            detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel accepted it from the ${result.quality?.ocr ? "scan" : "text layer"}.`,
+          });
           continue;
         }
         if (result.quality?.ocr) isScan = true;
@@ -1046,11 +1056,19 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
         trace.push({ step: "Reader decision", detail: `Not accepted: ${taken.reason}` });
         if (!llmFallback) {
           illegible.push(`${doc.doc_id} (${doc.file_ref}) ${taken.reason}`);
+          trace.push({
+            step: "Document model",
+            detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel could not use the page, and model fallback is off.`,
+          });
           continue;
         }
         trace.push({ step: "Reader decision", detail: "Model fallback is on (LENDARCH_LLM_FALLBACK=1), so a model on this computer will try this page." });
       } else if (!llmFallback) {
         illegible.push(`${doc.doc_id} (${doc.file_ref}) could not be read: ${readError}`);
+        trace.push({
+          step: "Document model",
+          detail: `The language model was not asked to read ${baseName(doc.file_ref)}. Docintel failed, and model fallback is off.`,
+        });
         continue;
       }
     }
@@ -1065,6 +1083,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
         onNote: (step, detail) => {
           trace.push({ step, detail });
         },
+        onThinking: (text) => progress?.thinking?.(text),
       });
       if (seen) {
         trace.push(...readingTrace(seen, doc.doc_id, doc.file_ref));
@@ -1769,39 +1788,103 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
   }
   sheet.borrower_monthly_debts = money(debt.total, places);
   const piti = pkg.loan_terms.proposed_monthly_payment_piti.total_piti;
-  const incomeLines = components.filter((component) => component.included && component.calc_id);
-  if (incomeLines.length) {
-    calcs.add({
-      label: "Total qualifying income",
-      value: qualifying,
-      formula: "sum of the income lines that were counted",
-      left: `${usd2(qualifying)} x 1`,
-      inputs: incomeLines.map((component) => fromCalc(calcs.records.find((record) => record.id === component.calc_id)!)),
-      rule_id: null,
-    });
-  }
-  calcs.add({
+  const incomeInput = (component: IncomeComponent): CalcInput => {
+    const earlier = component.calc_id ? calcs.records.find((record) => record.id === component.calc_id) : undefined;
+    const input = earlier ? fromCalc(earlier) : printed(component.label, component.monthly_amount);
+    return component.included ? input : { ...input, counted: false };
+  };
+  const incomeRec = components.length
+    ? calcs.add({
+        label: "Total qualifying income",
+        value: qualifying,
+        formula: "sum of the income lines that were counted",
+        left: addition(components.filter((component) => component.included).map((component) => component.monthly_amount)),
+        inputs: [
+          ...components.filter((component) => component.included).map(incomeInput),
+          ...components.filter((component) => !component.included).map(incomeInput),
+        ],
+        rule_id: null,
+      })
+    : undefined;
+  const debtInputs = debt.lines.map((line) => {
+    const input = line.sightings.length
+      ? fromCalc(
+          calcs.add({
+            label: line.label,
+            value: line.amount,
+            formula: "monthly payment; each row is a month it appears on the statements",
+            left: `${usd2(line.amount)} x 1`,
+            inputs: line.sightings.map((sighting) =>
+              printed(
+                sighting.label,
+                sighting.amount,
+                sourceOf(
+                  sighting.docId,
+                  sighting.fileRef,
+                  sighting.page && sighting.box ? { page: sighting.page, box: sighting.box, conf: sighting.conf } : undefined,
+                ),
+              ),
+            ),
+            rule_id: null,
+            result_status: line.counted ? "CALCULATED" : "NOT_ELIGIBLE",
+          }),
+        )
+      : printed(line.label, line.amount);
+    return line.counted ? input : { ...input, counted: false };
+  });
+  const debtRec = calcs.add({
     label: "Total monthly debts",
     value: debt.total,
     formula: "borrower tradelines plus recurring loan payments on the statements",
-    left: `${usd2(debt.total)} x 1`,
-    inputs: [printed("Monthly debts", debt.total)],
+    left: addition(debt.lines.filter((line) => line.counted).map((line) => line.amount)),
+    inputs: debtInputs,
     rule_id: null,
   });
-  calcs.add({
+  const assetInputs = assetLines.map((line) => {
+    const name = `${line.subtype} ${line.account}`.replace(/\s+/g, " ").trim();
+    const source =
+      line.doc_id && line.file_ref
+        ? sourceOf(line.doc_id, line.file_ref, line.page && line.box ? { page: line.page, box: line.box, conf: line.conf } : undefined)
+        : undefined;
+    const input = printed(line.file_ref ? `${name} ending balance` : `${name}, asset feed`, line.current_balance, source);
+    return line.included ? input : { ...input, counted: false };
+  });
+  const assetRec = calcs.add({
     label: "Verified liquid assets",
     value: liquid,
     formula: "sum of counted checking, savings and brokerage balances",
-    left: `${usd2(liquid)} x 1`,
-    inputs: [printed("Counted balances", liquid)],
+    left: addition(assetLines.filter((line) => line.included).map((line) => line.current_balance)),
+    inputs: assetInputs,
     rule_id: null,
   });
-  calcs.add({
+  const price = pkg.loan_terms.property_purchase_price;
+  const loanAmount = pkg.loan_terms.loan_amount;
+  const closingCosts = pkg.loan_terms.estimated_closing_costs;
+  const countCosts = settings.include_estimated_closing_costs;
+  const cashInputs: CalcInput[] = refinance
+    ? [printed(countCosts ? "Estimated closing costs" : "Down payment", countCosts ? closingCosts : 0)]
+    : [
+        printed("Purchase price", price),
+        printed("Loan amount", loanAmount),
+        ...(countCosts ? [printed("Estimated closing costs", closingCosts)] : []),
+      ];
+  const cashLeft = refinance
+    ? `${usd2(countCosts ? closingCosts : 0)} x 1`
+    : countCosts
+      ? `(${usd2(price)} - ${usd2(loanAmount)}) + ${usd2(closingCosts)}`
+      : `${usd2(price)} - ${usd2(loanAmount)}`;
+  const cashRec = calcs.add({
     label: "Cash to close",
     value: cashToClose,
-    formula: refinance ? "estimated closing costs" : "price minus loan, plus estimated closing costs",
-    left: `${usd2(cashToClose)} x 1`,
-    inputs: [printed(refinance ? "Estimated closing costs" : "Down payment and closing costs", cashToClose)],
+    formula: refinance
+      ? countCosts
+        ? "estimated closing costs"
+        : "no down payment on a refinance"
+      : countCosts
+        ? "price minus loan, plus estimated closing costs"
+        : "price minus loan",
+    left: cashLeft,
+    inputs: cashInputs,
     rule_id: null,
   });
   calcs.add({
@@ -1809,7 +1892,7 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     value: Math.max(0, cashToClose - liquid),
     formula: "max(0, cash to close - verified liquid assets)",
     left: `max(0, ${usd2(cashToClose)} - ${usd2(liquid)})`,
-    inputs: [printed("Cash to close", cashToClose), printed("Verified liquid assets", liquid)],
+    inputs: [fromCalc(cashRec), fromCalc(assetRec)],
     rule_id: null,
   });
   if (qualifying > 0) {
@@ -1818,7 +1901,11 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
       value: ((debt.total + piti) / qualifying) * 100,
       formula: "(monthly debts + housing payment) / qualifying income x 100",
       left: `(${usd2(debt.total)} + ${usd2(piti)}) / ${usd2(qualifying)} x 100`,
-      inputs: [printed("Monthly debts", debt.total), printed("Housing payment", piti), printed("Qualifying income", qualifying)],
+      inputs: [
+        fromCalc(debtRec),
+        printed("Proposed housing payment", piti),
+        incomeRec ? fromCalc(incomeRec) : printed("Qualifying income", qualifying),
+      ],
       rule_id: null,
       unit: "percent",
       places: settings.dti_decimal_places,
@@ -1953,6 +2040,13 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
 }
 
 const usd2 = (value: number) => usdText(value, 2);
+
+/** A sum the worksheet can recompute. One figure is shown as itself; none is zero. */
+function addition(values: number[]): string {
+  if (values.length === 0) return `${usd2(0)} x 1`;
+  if (values.length === 1) return `${usd2(values[0])} x 1`;
+  return values.map((value) => usd2(value)).join(" + ");
+}
 
 /** Section 15 checks. Each failure removes the figure involved and leaves a plain message. */
 function runDataChecks(
@@ -2368,10 +2462,48 @@ function buildAssets(pkg: LoanPackage, gathered: Gathered, settings: RuntimeSett
           : !liquid
             ? `${statement.subtype} is not an eligible liquid subtype.`
             : "Latest statement ending balance.",
+        doc_id: statement.docId,
+        file_ref: statement.fileRef,
+        ...(statement.endingPlace
+          ? { page: statement.endingPlace.page, box: statement.endingPlace.box, conf: statement.endingPlace.conf }
+          : {}),
       });
     }
   }
   return lines;
+}
+
+/** A section title for a payment found on the statements, rather than the raw ledger line. */
+function paymentTitle(raw: string): string {
+  const titled = raw
+    .toLowerCase()
+    .replace(/\bpmt\b/g, "payment")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+  return /payment|loan/i.test(titled) ? titled : `${titled} payment`;
+}
+
+interface PaymentSighting {
+  label: string;
+  amount: number;
+  docId: string;
+  fileRef: string;
+  page?: number;
+  box?: number[];
+  conf?: number;
+}
+
+interface DebtLine {
+  label: string;
+  amount: number;
+  counted: boolean;
+  /** A borrower tradeline, including a mortgage the refinance replaces. Statement rows attach here and are not counted twice. */
+  matchable: boolean;
+  creditor: string;
+  months: Set<string>;
+  sightings: PaymentSighting[];
 }
 
 function monthlyDebts(
@@ -2379,21 +2511,34 @@ function monthlyDebts(
   statements: BankStatement[],
   settings: RuntimeSettings,
   sheet: UnderwritingWorksheet,
-): { total: number } {
+): { total: number; lines: DebtLine[] } {
   const borrowerIds = new Set(borrowers(pkg).map((applicant) => applicant.applicant_id));
   let total = 0;
   const refinance = /REFI/i.test(pkg.loan_terms.loan_purpose ?? "");
+  const lines: DebtLine[] = [];
   for (const tradeline of pkg.credit_bureau_liabilities.tradelines) {
-    if (refinance && /MORTGAGE/i.test(tradeline.account_type ?? "")) continue;
-    if (!borrowerIds.has(tradeline.applicant_id)) {
-      sheet.excluded_tradeline_ids.push(tradeline.tradeline_id);
-      continue;
-    }
-    total += tradeline.monthly_payment;
+    const borrower = borrowerIds.has(tradeline.applicant_id);
+    const replaced = refinance && /MORTGAGE/i.test(tradeline.account_type ?? "");
+    if (!borrower) sheet.excluded_tradeline_ids.push(tradeline.tradeline_id);
+    const counted = borrower && !replaced;
+    if (counted) total += tradeline.monthly_payment;
+    const kind = (tradeline.account_type ?? "").toLowerCase().replace(/_/g, " ");
+    lines.push({
+      label: !borrower
+        ? `${tradeline.creditor}, not a borrower`
+        : replaced
+          ? `${tradeline.creditor} mortgage, replaced by the new housing payment`
+          : `${tradeline.creditor}${kind ? ` ${kind}` : ""}, credit report`,
+      amount: tradeline.monthly_payment,
+      counted,
+      matchable: borrower,
+      creditor: tradeline.creditor,
+      months: new Set<string>(),
+      sightings: [],
+    });
   }
 
-  const disclosed = pkg.credit_bureau_liabilities.tradelines.filter((line) => borrowerIds.has(line.applicant_id));
-  const groups = new Map<string, { payee: string; amount: number; months: Set<string> }>();
+  const groups = new Map<string, DebtLine>();
   for (const statement of statements) {
     for (const txn of statement.transactions) {
       if (txn.amount >= 0 || isPayrollDescription(txn.description)) continue;
@@ -2403,11 +2548,42 @@ function monthlyDebts(
       if (refinance && txn.category === "mortgage") continue;
       if (/WHOLE FOODS|ELECTRIC|UTILITY|GROCERY|RENT PAYMENT/i.test(txn.description)) continue;
       const amount = Math.abs(txn.amount);
-      if (alreadyDisclosed(txn.description, amount, disclosed, settings)) continue;
+      const known = lines.find(
+        (line) =>
+          line.matchable &&
+          Math.abs(line.amount - amount) <= settings.recurring_amount_tolerance &&
+          (significantOverlap(txn.description, line.creditor) || significantOverlap(line.creditor, txn.description)),
+      );
+      const sighting: PaymentSighting = {
+        label: `${txn.date} ${txn.description}`.trim(),
+        amount,
+        docId: statement.docId,
+        fileRef: statement.fileRef,
+        ...(txn.provenance ? { page: txn.provenance.page, box: txn.provenance.box } : {}),
+        ...(typeof txn.conf === "number" ? { conf: txn.conf } : {}),
+      };
+      if (known) {
+        if (!known.months.has(txn.month)) {
+          known.months.add(txn.month);
+          known.sightings.push(sighting);
+        }
+        continue;
+      }
       const key = (txn.payerKey || txn.description).toUpperCase();
-      const group = groups.get(key) ?? { payee: key, amount, months: new Set<string>() };
+      const group = groups.get(key) ?? {
+        label: paymentTitle(txn.description || key),
+        amount,
+        counted: false,
+        matchable: false,
+        creditor: key,
+        months: new Set<string>(),
+        sightings: [],
+      };
       if (Math.abs(group.amount - amount) <= settings.recurring_amount_tolerance) {
-        group.months.add(txn.month);
+        if (!group.months.has(txn.month)) {
+          group.months.add(txn.month);
+          group.sightings.push(sighting);
+        }
         groups.set(key, group);
       }
     }
@@ -2415,20 +2591,14 @@ function monthlyDebts(
   const found: UndisclosedDebt[] = [];
   for (const group of groups.values()) {
     if (group.months.size >= settings.recurring_debt_min_months) {
-      found.push({ payee: group.payee, monthly_amount: money(group.amount, settings.currency_decimal_places) });
+      group.counted = true;
+      found.push({ payee: group.creditor, monthly_amount: money(group.amount, settings.currency_decimal_places) });
       total += group.amount;
+      lines.push(group);
     }
   }
   sheet.detected_undisclosed_debts = found;
-  return { total };
-}
-
-function alreadyDisclosed(description: string, amount: number, tradelines: Tradeline[], settings: RuntimeSettings): boolean {
-  return tradelines.some(
-    (line) =>
-      Math.abs(line.monthly_payment - amount) <= settings.recurring_amount_tolerance &&
-      (significantOverlap(description, line.creditor) || significantOverlap(line.creditor, description)),
-  );
+  return { total, lines };
 }
 
 function conventionalDocHold(

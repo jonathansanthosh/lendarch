@@ -31,6 +31,7 @@ export function documentsFor(calc: Calculation, byId: Map<string, Calculation>, 
   seen.add(calc.id);
   const out: DocTarget[] = [];
   for (const input of calc.inputs) {
+    if (input.counted === false) continue;
     if (hasSource(input) && input.source.file_ref) {
       out.push({
         file_ref: input.source.file_ref,
@@ -200,7 +201,7 @@ function Sheet({
   result: string;
   status?: string;
   badge?: { text: string; cls: string };
-  inputs: { label: string; value: string; documents: DocTarget[] }[];
+  inputs: { label: string; value: string; documents: DocTarget[]; counted: boolean }[];
   note?: string;
 }) {
   const chip = badge ?? STATUS[status ?? "CALCULATED"] ?? { text: status ?? "Counted", cls: "pass" };
@@ -219,6 +220,7 @@ function Sheet({
             <li key={`${input.label}-${index}`}>
               <span>{input.label}</span>
               <strong>{input.value}</strong>
+              {input.counted === false && <span className="badge fail">Not counted</span>}
               <DocPills targets={input.documents} />
             </li>
           ))}
@@ -229,12 +231,14 @@ function Sheet({
   );
 }
 
-function inputRows(calc: Calculation, byId: Map<string, Calculation>): { label: string; value: string; documents: DocTarget[] }[] {
+function inputRows(calc: Calculation, byId: Map<string, Calculation>): { label: string; value: string; documents: DocTarget[]; counted: boolean }[] {
   return calc.inputs.map((input) => {
+    const counted = input.counted !== false;
     if (hasSource(input)) {
       return {
         label: input.label,
         value: usd(input.value),
+        counted,
         documents: input.source.file_ref
           ? [{ file_ref: input.source.file_ref, page: input.source.page, box: input.source.box, label: input.label }]
           : [],
@@ -244,9 +248,18 @@ function inputRows(calc: Calculation, byId: Map<string, Calculation>): { label: 
     return {
       label: input.label,
       value: usd(input.value),
+      counted,
       documents: earlier ? uniqueDocs(documentsFor(earlier, byId)) : [],
     };
   });
+}
+
+function shownResult(calc: Calculation): string {
+  if (calc.label.toLowerCase() === "debt-to-income") {
+    const side = calc.formula_with_values.split(" = ").pop();
+    if (side) return side;
+  }
+  return usd(calc.value);
 }
 
 /** One worksheet per calculated number, with a pill for each document that supplied a figure. */
@@ -261,8 +274,15 @@ export function CalcSheets({ worksheet }: { worksheet: UnderwritingWorksheet }) 
       title={calc.label}
       formula={calc.formula}
       worked={calc.formula_with_values}
-      result={usd(calc.value)}
+      result={shownResult(calc)}
       status={calc.result_status}
+      badge={
+        calc.label.toLowerCase() === "cash shortfall"
+          ? calc.value > 0.004
+            ? { text: "Short", cls: "fail" }
+            : { text: "Covered", cls: "pass" }
+          : undefined
+      }
       inputs={inputRows(calc, byId)}
       note={
         [
@@ -289,9 +309,9 @@ export function CalcSheets({ worksheet }: { worksheet: UnderwritingWorksheet }) 
         worked={`(${usd(debts)} + ${usd(housing)}) / ${usd(income)} = ${worksheet.dti_percent}%`}
         result={`${worksheet.dti_percent}%`}
         inputs={[
-          { label: "Monthly debts", value: usd(debts), documents: [] },
-          { label: "Housing payment", value: usd(housing), documents: [] },
-          { label: "Qualifying income", value: usd(income), documents: incomeDocs },
+          { label: "Monthly debts", value: usd(debts), documents: [], counted: true },
+          { label: "Housing payment", value: usd(housing), documents: [], counted: true },
+          { label: "Qualifying income", value: usd(income), documents: incomeDocs, counted: true },
         ]}
         note={
           worksheet.max_dti_percent !== null
@@ -302,7 +322,7 @@ export function CalcSheets({ worksheet }: { worksheet: UnderwritingWorksheet }) 
     );
   }
 
-  if (worksheet.required_cash_to_close !== null && worksheet.verified_liquid_assets !== null) {
+  if (!titled.has("cash shortfall") && !titled.has("cash to close") && worksheet.required_cash_to_close !== null && worksheet.verified_liquid_assets !== null) {
     const needed = worksheet.required_cash_to_close;
     const have = worksheet.verified_liquid_assets;
     const assetDocs = (worksheet.evidence ?? [])
@@ -318,8 +338,8 @@ export function CalcSheets({ worksheet }: { worksheet: UnderwritingWorksheet }) 
         result={worksheet.asset_shortfall_amount ? `Short ${usd(worksheet.asset_shortfall_amount)}` : "Covered"}
         badge={worksheet.asset_shortfall_amount ? { text: "Short", cls: "fail" } : { text: "Covered", cls: "pass" }}
         inputs={[
-          { label: "Verified liquid assets", value: usd(have), documents: assetDocs.length ? assetDocs : incomeDocs },
-          { label: "Cash needed", value: usd(needed), documents: [] },
+          { label: "Verified liquid assets", value: usd(have), documents: assetDocs.length ? assetDocs : incomeDocs, counted: true },
+          { label: "Cash needed", value: usd(needed), documents: [], counted: true },
         ]}
         note="Cash needed is the price minus the loan, plus estimated closing costs, except on a refinance where the package names the closing costs. Counted cash is checking, savings, and brokerage. A payroll or asset feed replaces statement balances when one is attached."
       />,

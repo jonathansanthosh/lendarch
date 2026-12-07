@@ -511,6 +511,26 @@ export function partialThinking(jsonSoFar: string): string | null {
   return text;
 }
 
+/** Write finished sentences into the run log as they arrive, and keep the unfinished tail on screen. */
+function streamThinking(
+  input: { onNote?: (step: string, detail: string) => void; onThinking?: (text: string) => void },
+  state: { logged: string },
+  text: string | null,
+  flush = false,
+) {
+  if (!text) return;
+  const parts = text.split(/(?<=[.!?])\s+/);
+  const finished = /[.!?]\s*$/.test(text) || flush;
+  const complete = finished ? parts : parts.slice(0, -1);
+  const joined = complete.map((part) => part.trim()).filter(Boolean).join(" ");
+  if (joined.length > state.logged.length) {
+    const fresh = joined.slice(state.logged.length).trim();
+    state.logged = joined;
+    if (fresh) input.onNote?.("Model thinking", fresh);
+  }
+  input.onThinking?.(finished ? "" : (parts.at(-1) ?? "").trim());
+}
+
 /** Read one Tier 2 page with the pinned local model. The same page text is read once per process. */
 
 /** Which schema and instruction fit this page. Shared by the built-in model and Ollama. */
@@ -555,18 +575,40 @@ function pagePlan(text: string) {
  * The answer must pass the same grounding as the built-in model: any figure that is not printed
  * on the page makes the reading fail, and the next provider is tried.
  */
-async function readWithChain(input: { docId: string; fileRef: string; text: string; pageCount: number; onNote?: (step: string, detail: string) => void }): Promise<DocumentReading | null> {
+async function readWithChain(input: {
+  docId: string;
+  fileRef: string;
+  text: string;
+  pageCount: number;
+  onNote?: (step: string, detail: string) => void;
+  onThinking?: (text: string) => void;
+}): Promise<DocumentReading | null> {
   const cfg = llmConfig();
   const remote = cfg.chain.filter((p) => p === "ollama");
   if (!remote.length) return null;
   const { schema, instruction, forcedType } = pagePlan(input.text);
   let reading: DocumentReading | null = null;
+  const thought = { logged: "" };
+  let json = "";
+  const modelName = llmConfig().ollamaModel;
+  input.onNote?.("Document model", `loading model: ${modelName}`);
+  let loaded = false;
+  const markLoaded = () => {
+    if (loaded) return;
+    loaded = true;
+    input.onNote?.("Document model", "model_loaded");
+  };
   const result = await runChain(
     {
       system: SYSTEM_PROMPT,
       prompt: `${input.text.slice(0, 12000)}${instruction}`,
       schema: schema ?? EXTRACTION_SCHEMA,
       maxTokens: 2400,
+      onDelta(chunk) {
+        markLoaded();
+        json += chunk;
+        streamThinking(input, thought, partialThinking(json));
+      },
     },
     (text) => {
       let raw: RawExtraction;
@@ -587,7 +629,9 @@ async function readWithChain(input: { docId: string; fileRef: string; text: stri
     input.onNote?.("Language model", `${attempt.provider} (${attempt.model}): ${attempt.ok ? `read ${input.docId} in ${(attempt.ms / 1000).toFixed(1)} s` : attempt.note}`);
   }
   if ("failed" in result || !reading) return null;
+  if (!loaded) markLoaded();
   const done = reading as DocumentReading;
+  streamThinking(input, thought, done.thinking, true);
   done.modelId = `${result.model} via ${result.provider}`;
   done.device = "this computer";
   return done;
@@ -612,10 +656,9 @@ export async function readDocument(input: {
       return accept({ thinking: "No language model in the configured order could read this page.", document_type: "unreadable", confidence: 0 }, input.text, input.docId, input.fileRef, input.pageCount);
     }
     const modelName = path.basename(modelId);
-    if (!runtimePromise) {
-      input.onNote?.("Document model", `Loading ${modelName}. The first page waits while the weights open.`);
-    }
+    input.onNote?.("Document model", `loading model: ${modelName}`);
     const runtime = await loadRuntime(modelId);
+    input.onNote?.("Document model", "model_loaded");
     const device = runtime.llama.gpu ? String(runtime.llama.gpu) : "cpu";
     input.onNote?.("Document model", `${modelName} on ${device} is reading ${input.docId} (${input.fileRef}).`);
     const key = crypto.createHash("sha256").update(`${modelId}\n${input.text}`).digest("hex");
@@ -625,14 +668,14 @@ export async function readDocument(input: {
       const { statementLike, schema, instruction, forcedType, datedRows } = pagePlan(input.text);
       void datedRows;
       const grammar = schema ? await runtime.createGrammar(schema) : runtime.grammar;
+      const thought = { logged: "" };
       const ask = async (prompt: string, maxTokens: number) => {
+        thought.logged = "";
         const session = new LlamaChatSession({
           contextSequence: runtime.context.getSequence(),
           systemPrompt: SYSTEM_PROMPT,
         });
         let buffer = "";
-        let lastSent = "";
-        let lastAt = 0;
         try {
           const answer = await session.prompt(prompt, {
             grammar: grammar as never,
@@ -640,16 +683,12 @@ export async function readDocument(input: {
             maxTokens,
             onTextChunk(chunk: string) {
               buffer += chunk;
-              const text = partialThinking(buffer);
-              if (!text || text === lastSent) return;
-              const now = Date.now();
-              if (lastSent && text.length - lastSent.length < 24 && now - lastAt < 200 && !/[.!?]\s*$/.test(text)) return;
-              lastSent = text;
-              lastAt = now;
-              input.onThinking?.(text);
+              streamThinking(input, thought, partialThinking(buffer));
             },
           });
-          return grammar.parse(answer);
+          const parsed = grammar.parse(answer);
+          streamThinking(input, thought, parsed.thinking, true);
+          return parsed;
         } finally {
           session.dispose({ disposeSequence: true });
         }
@@ -713,6 +752,7 @@ export async function readScanWithVision(input: {
   fileRef: string;
   fullPath: string;
   onNote?: (step: string, detail: string) => void;
+  onThinking?: (text: string) => void;
   /** An Ollama model to use instead of the one in Settings (handwriting: Qwen3-VL only). */
   model?: string;
 }): Promise<DocumentReading | null> {
@@ -747,6 +787,16 @@ export async function readScanWithVision(input: {
     const pageCount = pages.length;
     let reading: DocumentReading | null = null;
     let refusal = "";
+    const thought = { logged: "" };
+    let json = "";
+    const modelName = input.model || llmConfig().ollamaModel;
+    input.onNote?.("Vision model", `loading model: ${modelName}`);
+    let loaded = false;
+    const markLoaded = () => {
+      if (loaded) return;
+      loaded = true;
+      input.onNote?.("Vision model", "model_loaded");
+    };
     const result = await runChain(
       {
         system: SYSTEM_PROMPT,
@@ -755,6 +805,11 @@ export async function readScanWithVision(input: {
         maxTokens: 2400,
         images,
         model: input.model,
+        onDelta(chunk) {
+          markLoaded();
+          json += chunk;
+          streamThinking(input, thought, partialThinking(json));
+        },
       },
       (text) => {
         let raw: RawExtraction;
@@ -780,7 +835,9 @@ export async function readScanWithVision(input: {
       input.onNote?.("Vision model", `${attempt.provider} (${attempt.model}): ${attempt.ok ? `read ${input.docId} from ${images.length} page image${images.length === 1 ? "" : "s"} in ${(attempt.ms / 1000).toFixed(1)} s` : attempt.note}`);
     }
     if (!reading) return null;
+    if (!loaded) markLoaded();
     const done = reading as DocumentReading;
+    streamThinking(input, thought, done.thinking, true);
     done.modelId = `${"failed" in result ? input.model ?? cfg.ollamaModel : result.model} via ollama (vision)`;
     done.device = "this computer";
     if (!done.accepted && refusal) done.rejectReason = refusal;
@@ -795,10 +852,7 @@ export function readingTrace(reading: DocumentReading, docId: string, fileRef: s
       detail: `${reading.modelId} on ${reading.device} read ${docId} (${fileRef}).`,
     },
   ];
-  const sentences = reading.thinking.split(/(?<=[.!?])\s+/).map((sentence) => sentence.trim()).filter(Boolean);
-  for (const sentence of sentences.length ? sentences : ["The model returned no explanation."]) {
-    lines.push({ step: "Model thinking", detail: sentence });
-  }
+  if (!reading.thinking.trim()) lines.push({ step: "Model thinking", detail: "The model returned no explanation." });
   if (reading.accepted && reading.statement) {
     const statement = reading.statement;
     lines.push({

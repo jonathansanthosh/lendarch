@@ -229,8 +229,8 @@ export interface CalcSource {
 }
 
 export type CalcInput =
-  | { label: string; value: number; source?: CalcSource; calc_id?: undefined }
-  | { label: string; value: number; calc_id: string; source?: undefined };
+  | { label: string; value: number; source?: CalcSource; calc_id?: undefined; counted?: boolean }
+  | { label: string; value: number; calc_id: string; source?: undefined; counted?: boolean };
 
 /** One calculated number, with the formula and the figures it came from. */
 export interface Calculation {
@@ -319,6 +319,12 @@ export interface AssetLine {
   current_balance: number;
   included: boolean;
   reason: string;
+  /** Statement that printed this ending balance, when the balance was read from a page. */
+  doc_id?: string;
+  file_ref?: string;
+  page?: number;
+  box?: number[];
+  conf?: number;
 }
 
 export interface UndisclosedDebt {

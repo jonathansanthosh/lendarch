@@ -125,6 +125,7 @@
               "properties": {
                 "label": { "type": "string" },
                 "value": { "type": "number" },
+                "counted": { "type": "boolean" },
                 "calc_id": { "type": "string" },
                 "source": {
                   "type": "object",
