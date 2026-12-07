@@ -78,5 +78,13 @@ export function compareWorksheet(worksheet: UnderwritingWorksheet, expected: Exp
       "expected a missing-document list and got none",
     );
   }
+  if (expected.duplicate_notes?.length) {
+    const actual = worksheet.duplicate_notes ?? [];
+    check(
+      "duplicate_notes",
+      expected.duplicate_notes.every((note) => actual.some((item) => norm(item) === norm(note))),
+      `expected ${expected.duplicate_notes.join(" | ")}, got ${actual.join(" | ") || "none"}`,
+    );
+  }
   return mismatches;
 }

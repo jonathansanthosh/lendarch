@@ -436,6 +436,8 @@ export interface ExpectedOutcome {
   excluded_income_reason?: string;
   detected_undisclosed_debts?: UndisclosedDebt[];
   missing_or_illegible_items?: string[];
+  /** Exact content duplicates the worksheet must name, and say it ignored. */
+  duplicate_notes?: string[];
   notes?: string;
 }
 

@@ -180,7 +180,7 @@ export default function PipelinePage() {
         <div className="row">
           {loans.length > 0 && (
             <button className="secondary" disabled={demo?.running} onClick={startDemo}>
-              Load 42 sample loans
+              Load 43 sample loans
             </button>
           )}
           <Link className="button" href="/new">New loan</Link>
@@ -240,7 +240,7 @@ export default function PipelinePage() {
         {loaded && loans.length === 0 && !demo?.running ? (
           <div className="empty">
             <p>No loans have been decided yet.</p>
-            <button onClick={startDemo}>Load 42 sample loans</button>
+            <button onClick={startDemo}>Load 43 sample loans</button>
           </div>
         ) : (
           <table className="pipeline">

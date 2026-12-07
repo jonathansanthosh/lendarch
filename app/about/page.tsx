@@ -103,9 +103,9 @@ function Start() {
       <p>A run starts when someone asks this desk to underwrite a package that is already here, or when a lender system posts one. Opening a page does not start a run.</p>
       <div className="subcard">
         <h3><Link href="/suite">Test cases</Link></h3>
-        <p>Forty-two packages are listed in three groups. Press Run on one row, or Run all. The log fills while that case is still running. When it finishes, the row shows the published answer beside the worksheet this desk wrote.</p>
+        <p>Forty-three packages are listed in three groups. Press Run on one row, or Run all. The log fills while that case is still running. When it finishes, the row shows the published answer beside the worksheet this desk wrote.</p>
         <ul>
-          <li>Official, TC01–TC12, is the sponsor’s set. Those twelve answers are exact: the outcome, the reason, the income, and the DTI.</li>
+          <li>Official, TC01–TC13, is the sponsor’s set. Those thirteen answers are exact: the outcome, the reason, the income, and the DTI.</li>
           <li>Extended, X01–X24, uses new statement layouts and synthetic paystubs, W-2s, and transcripts. The expected answers were computed from the written rules and the generator’s keys.</li>
           <li>Sample loans, L01–L06, sit on the demo statements and show the same worksheet in a lender-shaped file.</li>
         </ul>
@@ -181,7 +181,7 @@ function Path() {
         <li>W-2 wages and the IRS transcript for that year, within a dollar. Wages above the transcript are <code>REVIEW_W2_TRANSCRIPT_MISMATCH</code>. On a joint return the spouse’s wages are included, so a joint transcript that covers both people is left alone.</li>
         <li>Two paystubs from one employer. The dates have to be a whole number of pay cycles apart, with a few days of room for a holiday. A miss is <code>REVIEW_PAY_FREQUENCY_CONFLICT</code>.</li>
         <li>Year-to-date base pay against the printed rate and the time worked. A year-to-date figure more than the tolerance below that product is <code>REVIEW_YTD_BASE_INCONSISTENT</code>. A higher year-to-date is treated as a pay cut already reflected in the current rate.</li>
-        <li>The same file sent twice is read once. Two copies that are the same document and show different figures are <code>REVIEW_CONFLICTING_DUPLICATE</code>, and neither copy is used until a person checks them.</li>
+        <li>Two uploads whose contents are identical are one file. The copy is ignored and not read, and the worksheet names both files and says the copy was not used. Two copies that are the same document and show different figures are <code>REVIEW_CONFLICTING_DUPLICATE</code>, and neither copy is used until a person checks them.</li>
       </ul>
     </>
   );
@@ -384,7 +384,7 @@ function Gaps() {
     <>
       <h2>What is still open</h2>
       <p>
-        The decision stays in code, and the official twelve cases still have to match their published answers. The list below is what a copied field is still trusted for, what a rulebook item only partly covers, and what this desk never tries to do. A gap here is a limit of the current system, written so a reader can see it before treating a worksheet as a full credit decision.
+        The decision stays in code, and the official thirteen cases still have to match their published answers. The list below is what a copied field is still trusted for, what a rulebook item only partly covers, and what this desk never tries to do. A gap here is a limit of the current system, written so a reader can see it before treating a worksheet as a full credit decision.
       </p>
       <h3>Pages and file types</h3>
       <ul>

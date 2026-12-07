@@ -554,6 +554,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
     (d) => `Added ${d.payee} at ${usd(d.monthly_amount)} a month: it is paid from the bank statements but is not on the credit report.`,
   );
   if (ws.excluded_tradeline_ids.length) why.push(`Not counted: ${ws.excluded_tradeline_ids.join(", ")}, which belong to a non-borrowing spouse.`);
+  for (const note of ws.duplicate_notes ?? []) why.push(note);
 
   return (
     <div className="report" ref={reportRef}>
@@ -736,7 +737,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
       </Section>
 
       {evidence.length > 0 && (
-        <Section id="evidence" title="Evidence reviewed" meta={`${evidence.length} item${evidence.length === 1 ? "" : "s"}`} defaultOpen={false}>
+        <Section id="evidence" title="Evidence reviewed" meta={`${evidence.length} item${evidence.length === 1 ? "" : "s"}`} defaultOpen={(ws.duplicate_notes ?? []).length > 0}>
           <table className="table">
             <thead><tr><th scope="col">Item</th><th scope="col">Read by</th><th scope="col">Checks</th><th scope="col">Confidence</th><th scope="col">Result</th><th scope="col"><span className="sr-only">Page</span></th></tr></thead>
             <tbody>
@@ -748,7 +749,7 @@ export function DecisionReport({ worksheet: ws }: { worksheet: UnderwritingWorks
                   <td className="help" title={e.confidence?.reasons.map((reason) => reason.text).join(". ")}>{e.confidence ? `${e.confidence.score} ${e.confidence.band}` : "—"}</td>
                   <td>
                     <span className={`badge ${e.status === "used" ? "pass" : e.status === "rejected" ? "fail" : "warn"}`}>
-                      {e.status === "used" ? "Used" : e.status === "rejected" ? "Contradicts itself" : e.status === "held" ? "Not used" : e.status}
+                      {e.status === "used" ? "Used" : e.status === "rejected" ? "Contradicts itself" : e.status === "held" ? "Not used" : /exact duplicate/i.test(e.summary) ? "Ignored" : e.status}
                     </span>
                   </td>
                   <td className="no-print" style={{ whiteSpace: "nowrap" }}>

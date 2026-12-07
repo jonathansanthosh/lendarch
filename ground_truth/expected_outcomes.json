@@ -97,5 +97,20 @@
       }
     ],
     "dti_percent": 39.7
+  },
+  "TC13_exact_duplicate_file_ignored": {
+    "outcome": "QUALIFIED",
+    "reason_code": "PASS_WITH_UNDISCLOSED_DEBT_INCLUDED",
+    "gross_monthly_qualifying_income": 8333.33,
+    "detected_undisclosed_debts": [
+      {
+        "payee": "TOYOTA FINANCIAL AUTO PMT",
+        "monthly_amount": 410.0
+      }
+    ],
+    "dti_percent": 39.7,
+    "duplicate_notes": [
+      "DOC-08 (holloway_checking_202610_exact_copy.pdf) is an exact duplicate of DOC-06 (holloway_checking_202610.pdf). The file contents are identical, so DOC-08 was ignored and not read. DOC-06 was used once."
+    ]
   }
 }

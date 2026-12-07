@@ -1,6 +1,6 @@
 # What each test case is testing
 
-This document covers every package the desk ships with: 12 official cases (TC01–TC12), 24 extended cases (X01–X24), and 6 sample loans (L01–L06). Each section says what the case is designed to prove, then lists the loan, the people, the credit report, the evidence, and every field of the published answer.
+This document covers every package the desk ships with: 13 official cases (TC01–TC13), 24 extended cases (X01–X24), and 6 sample loans (L01–L06). Each section says what the case is designed to prove, then lists the loan, the people, the credit report, the evidence, and every field of the published answer.
 
 The published answer is the ground truth. Official answers are in `ground_truth/expected_outcomes.json`. Extended answers are in `ground_truth/extended_outcomes.json`. Sample-loan answers are in `ground_truth/lendarch_outcomes.json`. A run matches when the outcome, the reason, and the dollar figures agree within two cents.
 
@@ -42,6 +42,7 @@ X04, X05, and L04 are scans. Reading them needs Tesseract OCR 5 installed on the
 | TC10_unverified_1yr_seasonal_income | Marcus A. Holloway | FANNIE_MAE:CONV_30YR_FIXED | Declined | `FAIL_DTI_EXCEEDED_SEASONAL_HISTORY_INSUFFICIENT` |
 | TC11_asset_shortfall_cash_to_close | Claire E. Bennett | FANNIE_MAE:CONV_30YR_FIXED | Declined | `FAIL_INSUFFICIENT_ASSETS_CASH_TO_CLOSE` |
 | TC12_undisclosed_recurring_debt_detection | Marcus A. Holloway | FANNIE_MAE:CONV_30YR_FIXED | Qualified | `PASS_WITH_UNDISCLOSED_DEBT_INCLUDED` |
+| TC13_exact_duplicate_file_ignored | Marcus A. Holloway | FANNIE_MAE:CONV_30YR_FIXED | Qualified | `PASS_WITH_UNDISCLOSED_DEBT_INCLUDED` |
 | X01_nonqm_layout_A_northwind_qualifies | Jennifer Johnson | NON_QM:BANK_STMT_6MO_ALT | Qualified | `PASS_BANK_STATEMENT_CLUSTERING` |
 | X02_nonqm_layout_B_credit_union_two_accounts | Karen Calhoun | NON_QM:BANK_STMT_6MO_ALT | Qualified | `PASS_BANK_STATEMENT_CLUSTERING` |
 | X03_nonqm_layout_D_legacy_dti_fail | Allison Kim | NON_QM:BANK_STMT_6MO_ALT | Declined | `FAIL_DTI_EXCEEDED` |
@@ -574,6 +575,46 @@ Purpose PURCHASE. Loan amount $380,000.00. Price $475,000.00. Estimated closing 
 - Gross monthly qualifying income: $8,333.33
 - Debts found on the statements: TOYOTA FINANCIAL AUTO PMT $410.00 a month
 - Debt-to-income: 39.7%
+
+### TC13_exact_duplicate_file_ignored
+
+**What this case is testing.** This is TC12 with one extra upload. DOC-08 is a byte-for-byte copy of the October checking statement, saved under a different file name. The desk compares file contents, not names. The copy is identical, so it is ignored and not read. DOC-06 is used once. The Toyota payment stays $410 a month, not $820, and the income and debt-to-income match TC12. The worksheet says so in plain language, on the decision and on the evidence row for DOC-08.
+
+**The loan.** LN-TC13. Source system Blend_POS_v4.2. Submitted 2026-12-03T13:00:00Z. Lender LEND-DAL-019. Investor and product: Fannie Mae 30-year conventional. Debt-to-income cap 40%. Paystub within 30 days. Two years of W-2s. Two months of statements. Seasonal income needs 2 years. Overtime, bonus, and commission need 12 months.
+
+Purpose PURCHASE. Loan amount $380,000.00. Price $475,000.00. Estimated closing costs $9,500.00. Cash to close on the purchase formula (price minus loan plus closing costs) is $104,500.00. Principal and interest $2,278.29. Property taxes $475.00. Homeowners insurance $145.00. Association dues $0.00. total housing payment $2,898.29.
+
+**The people.**
+
+- Marcus A. Holloway (APP-01), role Primary Borrower, employment status EMPLOYED, on title: yes, last four 7392, stated monthly income $8,333.33, stated liquid assets $145,395.00.
+
+**The credit report.** Bureau TransUnion_TriMerge. Pulled 2026-12-03. Representative score 762. The score is stored and is not a cutoff.
+
+- None. An empty tradeline list is a complete report whose bureau debts are zero.
+
+**Digital feeds.**
+
+- FEED-01: Equifax_The_Work_Number, type VOE_VOI, for APP-01, file `tier1_feeds/equifax_twn_voe_APP01_20261203.json`.
+
+**Uploaded documents.**
+
+- DOC-01: PAYSTUB for APP-01, `tier2_docs/paystubs/holloway_m_paystub_20261115.pdf`.
+- DOC-02: PAYSTUB for APP-01, `tier2_docs/paystubs/holloway_m_paystub_20261130.pdf`.
+- DOC-03: W2 for APP-01, `tier2_docs/w2s/holloway_m_w2_2024_base.pdf`.
+- DOC-04: W2 for APP-01, `tier2_docs/w2s/holloway_m_w2_2025_base.pdf`.
+- DOC-05: BANK_STATEMENT for APP-01, `tier2_docs/bank_statements/holloway_checking_202609.pdf`.
+- DOC-06: BANK_STATEMENT for APP-01, `tier2_docs/bank_statements/holloway_checking_202610.pdf`.
+- DOC-07: BANK_STATEMENT for APP-01, `tier2_docs/bank_statements/holloway_savings_202610.pdf`.
+- DOC-08: BANK_STATEMENT for APP-01, `tier2_docs/bank_statements/holloway_checking_202610_exact_copy.pdf`. Same bytes as DOC-06.
+
+**Published answer.** Every field stored for this case:
+
+- Outcome: QUALIFIED
+- Reason code: PASS_WITH_UNDISCLOSED_DEBT_INCLUDED
+- Gross monthly qualifying income: $8,333.33
+- Debts found on the statements: TOYOTA FINANCIAL AUTO PMT $410.00 a month
+- Debt-to-income: 39.7%
+- Duplicate note: DOC-08 (holloway_checking_202610_exact_copy.pdf) is an exact duplicate of DOC-06 (holloway_checking_202610.pdf). The file contents are identical, so DOC-08 was ignored and not read. DOC-06 was used once.
 
 ## Extended
 

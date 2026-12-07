@@ -245,6 +245,9 @@ export default function SuitePage() {
                             <div className="help">{reasonCode(result.worksheet.reason_code)}</div>
                           </div>
                         </div>
+                        {(result.worksheet.duplicate_notes ?? []).map((note) => (
+                          <div className="help" key={note}>{note}</div>
+                        ))}
                         <div className="result-meta">
                           <div className="row">
                             <span className={`badge ${result.passed ? "pass" : "fail"}`}>{result.passed ? "Match" : "Differ"}</span>

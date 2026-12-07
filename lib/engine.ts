@@ -894,10 +894,10 @@ export async function underwrite(pkg: LoanPackage, source = "api", progress?: Un
     const sha = `${crypto.createHash("sha256").update(fs.readFileSync(full)).digest("hex")}|${doc.page_range?.join("-") ?? ""}`;
     const first = seenFiles.get(sha);
     if (first) {
-      const note = `${baseName(first.file_ref)} and ${baseName(doc.file_ref)} are the same file; one was used.`;
+      const note = `${doc.doc_id} (${baseName(doc.file_ref)}) is an exact duplicate of ${first.doc_id} (${baseName(first.file_ref)}). The file contents are identical, so ${doc.doc_id} was ignored and not read. ${first.doc_id} was used once.`;
       duplicateNotes.push(note);
-      trace.push({ step: "Duplicate documents", detail: `${doc.doc_id}: ${note}` });
-      evidence.push({ id: doc.doc_id, file_ref: doc.file_ref, kind: doc.pos_upload_label, tier: "tier2", read_by: "not read", status: "info", summary: `Same file as ${first.doc_id}; ${note}`, source_zip: doc.source_zip });
+      trace.push({ step: "Duplicate documents", detail: note });
+      evidence.push({ id: doc.doc_id, file_ref: doc.file_ref, kind: doc.pos_upload_label, tier: "tier2", read_by: "not read", status: "info", summary: note, source_zip: doc.source_zip });
       continue;
     }
     seenFiles.set(sha, doc);

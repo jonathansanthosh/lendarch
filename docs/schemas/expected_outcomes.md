@@ -22,4 +22,5 @@ A map from the official case id (the loan-package file name without `.json`) to 
 | `excluded_income_reason` | no | string | Why income was left out, when the case checks that sentence. |
 | `detected_undisclosed_debts` | no | array | Payee and monthly amount that must have been found on the statements. The comparison uses `payee` and `monthly_amount`. |
 | `missing_or_illegible_items` | no | string array | Items the worksheet must still be asking for. |
+| `duplicate_notes` | no | string array | Sentences the worksheet must include when an exact duplicate was ignored. |
 | `notes` | no | string | Commentary for a reader. Not compared. |

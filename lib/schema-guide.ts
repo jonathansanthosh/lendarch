@@ -456,6 +456,7 @@ export const SCHEMA_DOCS: SchemaDoc[] = [
           { name: "excluded_income_reason", type: "string", required: false, meaning: "Why income was left out, when the case checks that sentence." },
           { name: "detected_undisclosed_debts", type: "array", required: false, meaning: "Payee and monthly amount that must have been found on the statements. The schema does not constrain each item; the comparison uses payee and monthly_amount." },
           { name: "missing_or_illegible_items", type: "string[]", required: false, meaning: "Items the worksheet must still be asking for." },
+          { name: "duplicate_notes", type: "string[]", required: false, meaning: "Sentences the worksheet must include when an exact duplicate was ignored." },
           { name: "notes", type: "string", required: false, meaning: "Commentary for a reader. Not compared." },
         ],
       },
