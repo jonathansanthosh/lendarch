@@ -1,28 +1,88 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { WorksheetView } from "@/components/WorksheetView";
-import type { UnderwritingWorksheet } from "@/lib/types";
+import type { LoanPackage, UnderwritingWorksheet } from "@/lib/types";
 
 interface Receipt { receipt_id: string; received_at: string; loan_id: string; outcome: string; reason_code: string; }
 
+interface CatalogCase {
+  set: string;
+  set_label: string;
+  file: string;
+  loan_id: string;
+  borrower: string;
+}
+
+interface SavedCase {
+  case_id: string;
+  name: string;
+  loan_package: LoanPackage;
+}
+
 export default function WebhookPage() {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [cases, setCases] = useState<CatalogCase[]>([]);
+  const [saved, setSaved] = useState<SavedCase[]>([]);
+  const [choice, setChoice] = useState("");
   const [secretOn, setSecretOn] = useState(false);
   const [worksheet, setWorksheet] = useState<UnderwritingWorksheet | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   function load() {
-    fetch("/api/catalog").then((res) => res.json()).then((body) => setReceipts(body.receipts ?? []));
+    fetch("/api/catalog").then((res) => res.json()).then((body) => {
+      const rows = (body.cases ?? []) as CatalogCase[];
+      const custom = (body.custom ?? []) as SavedCase[];
+      setCases(rows);
+      setSaved(custom);
+      setReceipts(body.receipts ?? []);
+      setChoice((current) => current || (rows[0] ? publishedId(rows[0]) : custom[0] ? savedId(custom[0].case_id) : ""));
+    });
     fetch("/api/settings").then((res) => res.json()).then((body) => setSecretOn(Boolean(body.settings.webhook_shared_secret)));
   }
   useEffect(() => { load(); }, []);
 
-  async function sendSample() {
+  const groups = useMemo(() => {
+    const order: { id: string; label: string; options: { id: string; label: string }[] }[] = [];
+    for (const row of cases) {
+      let group = order.find((item) => item.id === row.set);
+      if (!group) {
+        group = { id: row.set, label: row.set_label, options: [] };
+        order.push(group);
+      }
+      group.options.push({
+        id: publishedId(row),
+        label: `${row.file.replace(/\.json$/, "")} · ${row.borrower || row.loan_id}`,
+      });
+    }
+    if (saved.length) {
+      order.push({
+        id: "saved",
+        label: "Saved on this desk",
+        options: saved.map((item) => ({
+          id: savedId(item.case_id),
+          label: item.name || item.loan_package.package_metadata.loan_id,
+        })),
+      });
+    }
+    return order;
+  }, [cases, saved]);
+
+  const selected = cases.find((row) => publishedId(row) === choice);
+
+  async function sendPackage() {
+    if (!choice) return;
     setBusy(true);
     setError("");
-    const sample = await fetch("/api/cases?id=official:TC01_tier1_happy_path.json").then((res) => res.json());
+    setWorksheet(null);
+    const id = choice.startsWith("saved:") ? choice.slice("saved:".length) : choice;
+    const sample = await fetch(`/api/cases?id=${encodeURIComponent(id)}`).then((res) => res.json());
+    if (!sample.loan_package) {
+      setBusy(false);
+      setError(sample.error || "That package could not be loaded.");
+      return;
+    }
     const response = await fetch("/api/webhook/pos", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -36,24 +96,41 @@ export default function WebhookPage() {
   }
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const samplePath = selected ? `${selected.set === "official" ? "loan_packages" : selected.set === "extended" ? "loan_packages_extended" : "loan_packages_lendarch"}/${selected.file}` : "loan_packages/TC01_tier1_happy_path.json";
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Webhook</h1>
-          <p className="lede">A POS or LOS posts one loan package. The response is the same worksheet the desk produces. {secretOn ? "A shared secret is required." : "No shared secret is set, so local posts are accepted."}</p>
+          <p className="lede">A POS or LOS posts one loan package. The response is the same worksheet the desk produces. Pick any official, extended, sample, or saved package below and post that one. {secretOn ? "A shared secret is required." : "No shared secret is set, so local posts are accepted."}</p>
         </div>
-        <button onClick={sendSample} disabled={busy}>{busy ? "Sending…" : "Post the TC01 package"}</button>
       </div>
       {error && <div className="error">{error}</div>}
       <div className="card">
+        <h2>Send a package</h2>
+        <p>One package runs at a time. The list is every test case on this desk, plus any case saved from Cases.</p>
+        <div className="field">
+          <span>Package</span>
+          <select value={choice} onChange={(event) => setChoice(event.target.value)} disabled={busy || groups.length === 0}>
+            {groups.map((group) => (
+              <optgroup key={group.id} label={group.label}>
+                {group.options.map((option) => (
+                  <option key={option.id} value={option.id}>{option.label}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <button onClick={sendPackage} disabled={busy || !choice}>{busy ? "Sending…" : "Post this package"}</button>
+      </div>
+      <div className="card" style={{ marginTop: 16 }}>
         <h2>Endpoint</h2>
         <p><code>POST {origin}/api/webhook/pos</code></p>
-        <p>Header <code>x-lendarch-secret</code> is checked when a secret is saved in settings. The body is a loan package: metadata, terms, applicants, tradelines, and <code>verification_evidence</code> file references the server can read.</p>
+        <p>Header <code>x-lendarch-secret</code> is checked when a secret is saved in settings. The body is a loan package: metadata, terms, applicants, tradelines, and <code>verification_evidence</code> file references the server can read. Any package file works. The example uses the package selected above.</p>
         <pre>{`curl -X POST ${origin}/api/webhook/pos \\
   -H "content-type: application/json" \\
   -H "x-lendarch-secret: YOUR_SECRET" \\
-  --data @loan_packages/TC01_tier1_happy_path.json`}</pre>
+  --data @${samplePath}`}</pre>
       </div>
       <div className="card" style={{ marginTop: 16 }}>
         <h2>Recent receipts</h2>
@@ -67,4 +144,12 @@ export default function WebhookPage() {
       {worksheet && <div style={{ marginTop: 16 }}><WorksheetView worksheet={worksheet} /></div>}
     </>
   );
+}
+
+function publishedId(row: { set: string; file: string }) {
+  return `case:${row.set}:${row.file}`;
+}
+
+function savedId(caseId: string) {
+  return `saved:${caseId}`;
 }
