@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AboutSchemas } from "@/components/AboutSchemas";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -12,6 +13,7 @@ const TABS = [
   { id: "documents", label: "Documents" },
   { id: "technology", label: "Technology" },
   { id: "gaps", label: "Gaps" },
+  { id: "schemas", label: "Schemas" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -24,7 +26,7 @@ export default function AboutPage() {
         <div>
           <h1>About</h1>
           <p className="lede">
-            What this desk is for, how a loan file becomes a worksheet, where a model is allowed to help, and what is still open.
+            What this desk is for, how a loan file becomes a worksheet, where a model is allowed to help, what is still open, and the JSON each file has to match.
           </p>
         </div>
       </div>
@@ -40,10 +42,11 @@ export default function AboutPage() {
         {tab === "start" && <Start />}
         {tab === "path" && <Path />}
         {tab === "income" && <Income />}
-        {tab === "dti" && <Dti />}
+        {tab === "dti" && <Dti onSchemas={() => setTab("schemas")} />}
         {tab === "documents" && <Documents />}
         {tab === "technology" && <Technology />}
         {tab === "gaps" && <Gaps />}
+        {tab === "schemas" && <AboutSchemas />}
       </div>
     </div>
   );
@@ -217,7 +220,7 @@ function Income() {
   );
 }
 
-function Dti() {
+function Dti({ onSchemas }: { onSchemas: () => void }) {
   return (
     <>
       <h2>How DTI and cash to close are calculated</h2>
@@ -249,6 +252,10 @@ function Dti() {
         <li>Each match is written as a detected undisclosed debt and added to the monthly debts. TC12 adds $410 this way: the same Toyota payment in September and again in October, missing from the credit report. DTI becomes 39.70%, still inside the cap, and the reason is <code>PASS_WITH_UNDISCLOSED_DEBT_INCLUDED</code>.</li>
         <li>A statement whose rows do not tie to the printed ending balance is declined before this scan. “Other debts counted —” on that file means the total was never calculated. The housing figure beside it is still the PITI from the package.</li>
       </ul>
+      <h3>How the report lists them</h3>
+      <p>
+        Monthly obligations shows the proposed housing payment, then Other debts counted. Under that total, each debt that went into it is its own line: the creditor, whether it came from the credit report or the bank statements, and the monthly amount. Those lines add up to Other debts counted. A tradeline that was left out, such as a non-borrowing spouse or a mortgage the refinance replaces, is named separately and is not in the list. When the file stops before debts are calculated, Other debts counted is a dash and there is no list under it. The field names are on the <button type="button" className="linklike" onClick={onSchemas}>Schemas</button> tab.
+      </p>
       <h3>Cash to close</h3>
       <ul>
         <li>Cash needed is the purchase price minus the loan amount, plus estimated closing costs when that setting is on. TC01’s cash to close is $99,000 on that formula.</li>

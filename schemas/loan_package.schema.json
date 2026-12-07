@@ -16,7 +16,8 @@
         "submission_timestamp": { "type": "string" },
         "lender_id": { "type": "string" },
         "target_investor": { "type": "string", "minLength": 1 },
-        "product_code": { "type": "string", "minLength": 1 }
+        "product_code": { "type": "string", "minLength": 1 },
+        "application_date": { "type": "string" }
       }
     },
     "loan_terms": {
@@ -57,7 +58,18 @@
           "stated_employment_status": { "type": "string" },
           "on_property_title": { "type": "boolean" },
           "pos_stated_monthly_income": { "type": "number" },
-          "pos_stated_liquid_assets": { "type": "number" }
+          "pos_stated_liquid_assets": { "type": "number" },
+          "other_income": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "type": { "type": "string" },
+                "description": { "type": "string" }
+              }
+            }
+          }
         }
       }
     },
